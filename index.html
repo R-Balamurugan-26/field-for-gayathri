@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A Field for Gayathri</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#23304f">
+<style>
+/* evening gold, saree green, jasmine white */
+:root{color-scheme:dark;--ink:#132019;--green:#0f6b45;--jasmine:#fff6e4;--gold:#ffc45a;--glass:#13201999}
+@font-face{font-family:"Dancing Script";font-weight:600;src:url(dancing-script-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Rosarivo;src:url(rosarivo-latin-400-normal.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;position:fixed;inset:0;overflow:hidden;background:#2c3a55;color:var(--jasmine);font:17px/1.45 Rosarivo,Georgia,serif;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#gate{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;text-align:center;padding:24px 24px calc(8vh + env(safe-area-inset-bottom));background:linear-gradient(transparent 40%,#132019a6 78%,#132019e0);transition:opacity .8s}
+#gate.gone{opacity:0;pointer-events:none}
+#gate h1{font:600 clamp(38px,10vw,76px)/1.08 "Dancing Script",cursive;margin:0;text-shadow:0 2px 24px #132019}
+#gate p{margin:0;max-width:34ch}
+#enter{background:var(--green);border-radius:99px;padding:14px 34px;font-size:19px;min-height:52px;margin-top:6px;box-shadow:0 0 0 1.5px #ffc45a99,0 8px 30px #0007}
+#enter:hover:not(:disabled){background:#128055}
+#enter:disabled{background:#2f4a40;box-shadow:none;cursor:default}
+.hud{opacity:0;pointer-events:none;transition:opacity .6s}
+.play .hud{opacity:1}.play .hud button{pointer-events:auto}
+#top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#count{margin:0;white-space:nowrap;padding:9px 15px;border-radius:99px;background:var(--glass);font-variant-numeric:tabular-nums;line-height:1.25}
+#count span{display:block;font-size:15px}
+#top div{display:flex;gap:6px}
+#top button{white-space:nowrap;background:var(--glass);border-radius:99px;padding:9px 15px;min-height:44px;font-size:15px}
+#top button:hover,#acts button:hover{background:#0f6b45d9}
+#acts{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#acts button{background:var(--glass);border-radius:50%;width:78px;height:78px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;line-height:1.1;box-shadow:inset 0 0 0 1.5px #fff6e466;touch-action:none}
+#acts svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#acts button:active{transform:scale(.94);background:var(--green)}
+#acts button.on{background:var(--green);box-shadow:inset 0 0 0 1.5px var(--gold)}
+#near{position:fixed;left:50%;bottom:calc(206px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--green);border-radius:99px;padding:13px 26px;min-height:50px;font-size:18px;white-space:nowrap;box-shadow:0 0 0 1.5px var(--gold),0 6px 24px #0006}
+#near[hidden]{display:none}
+#say{position:fixed;left:0;right:0;top:calc(78px + env(safe-area-inset-top));margin:0;padding:0 26px;text-align:center;font-size:clamp(19px,5vw,25px);line-height:1.35;text-wrap:balance;text-shadow:0 1px 3px #132019,0 0 20px #132019;opacity:0;transition:opacity .6s;pointer-events:none}
+#say.on{opacity:1}
+#say.big{font:600 clamp(32px,8.6vw,60px)/1.15 "Dancing Script",cursive;top:auto;bottom:24vh}
+#stick{position:fixed;left:calc(90px + env(safe-area-inset-left));top:calc(100% - 102px - env(safe-area-inset-bottom));width:136px;height:136px;margin:-68px 0 0 -68px;border-radius:50%;box-shadow:inset 0 0 0 2px #fff6e477;background:radial-gradient(#13201922 40%,#13201988);pointer-events:none;opacity:0;transition:opacity .3s,box-shadow .2s}
+.play #stick{opacity:.85}.play #stick.on{opacity:1}#stick.run{box-shadow:inset 0 0 0 3px var(--gold)}
+
+#stick i{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;background:radial-gradient(circle at 40% 34%,#fffdf6,#ffe3ac);box-shadow:0 3px 12px #0007}
+body::before,body::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#0b120e;transform:scaleY(0);transition:transform .9s cubic-bezier(.3,0,.1,1);pointer-events:none;z-index:1}
+body::before{top:0;transform-origin:top}body::after{bottom:0;transform-origin:bottom}
+.film::before,.film::after{transform:none}
+.film #top,.film #say,.film #near{opacity:0;pointer-events:none}.film #top button{pointer-events:none}.film #stick{opacity:.35}.film #acts button:not(.on){opacity:.5}.film #acts,.film #stick{z-index:2}
+@media (min-aspect-ratio:1/1) and (pointer:fine){#near{bottom:44px}}
+@media (max-height:480px){#acts button{width:66px;height:66px;font-size:14px}#acts svg{width:22px;height:22px}#stick{top:calc(100% - 86px)}#near{bottom:22px}#say{top:62px}#gate{padding-bottom:18px;gap:6px}#gate h1{font-size:40px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" role="img" aria-label="A 3D flower field at sunset with Gayathri in a green silk saree"></canvas>
+<div id="stick"><i></i></div>
+<div class="hud" id="top"><p id="count" aria-live="polite"></p><div><button id="hour">Night</button><button id="sound" aria-pressed="true">Sound on</button></div></div>
+<p id="say" aria-live="polite"></p>
+<div class="hud"><button id="near" hidden></button><div id="acts"><button id="smell" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c-3-4.6 3-4.600 0 0M14.100 8.400c5-2.400 3.200 3.400 0 1.200M13.300 10.900c1 5.300-3.600 5.300-2.600 0M9.900 8.400c-5-2.400-3.200 3.400 0 1.200M12 15v7M12 19.500c2.400 0 3.600-1.200 3.900-2.600"/></svg>Smell</button><button id="sing" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2.200V16"/><circle cx="6.600" cy="18" r="2.500"/><circle cx="16.600" cy="16" r="2.500"/></svg>Sing</button><button id="dance" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M5 5.500c1.500 3 4 4 7 4s5.500-1 7-4M12 9.500v5M12 14.500l-4.500 3 2 4M12 14.500l4 2.500-1 5"/></svg>Dance</button><button id="jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.500 8.300 12 3.800l4.500 4.500M5 20.500c4-2 10-2 14 0"/></svg><span>Jump</span></button></div></div>
+<main id="gate">
+  <h1>A Field for Gayathri</h1>
+  <p>Walk, run, swing and dance. It is all yours.</p>
+  <button id="enter" disabled>Growing the field…</button>
+</main>
+<audio id="song" src="song.mp3" preload="auto" loop></audio>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="play.js"></script>
+</body>
+</html>

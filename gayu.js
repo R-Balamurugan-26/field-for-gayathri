@@ -1,0 +1,110 @@
+/* Gayathri: her 3D body and bones, and how she moves.
+   Walking, running, standing and the Bharatanatyam steps are recorded human movement (moves.json);
+   sitting, reaching, lifting and jumping are poses blended on top. */
+import * as THREE from 'three';
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), i16 = s => new Int16Array(bytes(s).buffer);
+export function makeGayu(data, bodyMap, faceMap) {
+  const bones = {}, J = data.joints, list = data.bones.map(n => { const b = new THREE.Bone(); b.name = n; bones[n] = b; return b; }), at = n => new THREE.Vector3(...J[n].slice(1));
+  for (const n of data.bones) { const p = J[n][0]; bones[n].position.copy(at(n)); if (p) { bones[n].position.sub(at(p)); bones[p].add(bones[n]); } bones[n].userData.rest = bones[n].position.clone(); }
+  const who = new THREE.Group(); who.add(bones.root); who.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(list);
+  const std = o => new THREE.MeshStandardMaterial({ roughness: .62, metalness: 0, map: bodyMap, ...o });
+  const uFace = { blink: { value: 0 }, joy: { value: 0 }, open: { value: 0 } }, face = std({ map: faceMap, roughness: .58 }), e = data.eyes, K = data.mouth, F4 = x => x.toFixed(4);
+  const eye = q => `vec4(${((q[0] + q[2]) / 2).toFixed(4)},${(Math.abs(q[0] - q[2]) / 2 + .018).toFixed(4)},${(Math.min(q[5], q[1], q[3]) - .004).toFixed(4)},${(Math.max(q[7], q[1], q[3]) + .008).toFixed(4)})`;
+  face.onBeforeCompile = s => {
+    s.uniforms.uBlink = uFace.blink; s.uniforms.uJoy = uFace.joy; s.uniforms.uOpen = uFace.open;
+    s.vertexShader = 'attribute vec3 joy;uniform float uJoy,uOpen;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=joy*uJoy;{float jw=smoothstep(' + K[2].toFixed(4) + ',' + K[3].toFixed(4) + ',uv.y)*(1.-smoothstep(' + (K[3] + .02).toFixed(4) + ',' + (K[3] + .10).toFixed(4) + ',uv.y))*smoothstep(.34,.12,abs(uv.x-.5));transformed.y-=.011*uOpen*jw;}');
+    s.fragmentShader = 'uniform float uBlink,uJoy,uOpen;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+      vec2 q=vec2(clamp(vMapUv.x,.002,.998)/3.,vMapUv.y);vec2 gx=dFdx(vMapUv)*vec2(1./3.,1.),gy=dFdy(vMapUv)*vec2(1./3.,1.);if(abs(gx.x)>.1)gx=vec2(0.);if(abs(gy.x)>.1)gy=vec2(0.);
+      vec3 f=mix(textureGrad(map,q,gx,gy).rgb,textureGrad(map,q+vec2(2./3.,0.),gx,gy).rgb,uJoy);
+      if(uOpen>.01&&uJoy>.02){   // singing: the lower lip drops and there is a mouth behind it
+        float mx=(vMapUv.x-${F4((K[0] + K[1]) / 2)})/${F4(Math.abs(K[0] - K[1]) / 2 * .86)},h=.052*uOpen*uJoy*sqrt(max(0.,1.-mx*mx)),y0=${F4(K[2] - .008)}-.022*mx*mx,dy=vMapUv.y-y0;
+        if(dy>0.&&vMapUv.y<${F4(K[3] + .02)}){float fall=1.-smoothstep(0.,${F4(K[3] - K[2] + .03)},dy);vec3 low=textureGrad(map,q+vec2(2./3.,-h*fall*step(h,dy)),gx,gy).rgb;vec3 in_=mix(vec3(.10,.012,.014),vec3(.42,.075,.075),smoothstep(.35,1.,dy/max(h,.001))*smoothstep(.9,.2,abs(mx)));float cav=smoothstep(h+.0035,h-.0035,dy)*step(.004,h)*step(abs(mx),1.);f=mix(f,mix(low,in_,cav),uJoy);}}
+      if(uBlink>.001){vec3 shut=textureGrad(map,q+vec2(1./3.,0.),gx,gy).rgb;vec4 E=vMapUv.x>.5?${eye(e[0])}:${eye(e[1])};float dx=abs(vMapUv.x-E.x)/E.y;
+        float edge=mix(E.z-.004,E.w,uBlink)-.006*dx*dx*(1.-uBlink);float lid=smoothstep(edge+.004,edge-.004,vMapUv.y)*smoothstep(E.z-.035,E.z-.012,vMapUv.y)*smoothstep(1.25,.95,dx);lid*=mix(smoothstep(0.,.35,uBlink),1.,step(E.z,vMapUv.y));f=mix(f,shut,lid);}   // the lid slides down over the eye
+      diffuseColor.rgb*=f;`);
+  };
+  const mats = { cloth: std({ roughness: .52 }), skin: std({ roughness: .62 }), skin2: std({ roughness: .62, side: THREE.DoubleSide }), face, hair: std({ roughness: .58 }), pallu: std({ roughness: .52, side: THREE.DoubleSide }), bits: std({ map: null, vertexColors: true, roughness: .4 }) };
+  for (const p of data.parts) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(i16(p.pos), v => v / 18000), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(bytes(p.nor).buffer), 3, true));
+    if (p.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(bytes(p.uv).buffer), 2, true));
+    if (p.joy) g.setAttribute('joy', new THREE.BufferAttribute(Float32Array.from(i16(p.joy), v => v / 18000), 3));
+    if (p.col) { const c = bytes(p.col), f = new Float32Array(c.length), k = new THREE.Color(); for (let i = 0; i < c.length; i += 3) { k.setRGB(c[i] / 255, c[i + 1] / 255, c[i + 2] / 255, THREE.SRGBColorSpace); f[i] = k.r; f[i + 1] = k.g; f[i + 2] = k.b; } g.setAttribute('color', new THREE.BufferAttribute(f, 3)); }
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(bytes(p.si), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(bytes(p.sw), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(p.idx).buffer), 1));
+    const m = new THREE.SkinnedMesh(g, mats[p.mat]); m.frustumCulled = false; m.name = p.name; who.add(m); m.bind(skeleton, new THREE.Matrix4());
+  }
+  return { who, bones, mats, face: uFace };
+}
+
+export function mover(G, moves) {
+  const B = G.bones, names = moves.bones, nb = names.length, s = Math.sin, c = Math.cos, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = {};
+  const clip = {}; for (const q of moves.clips) clip[q.name] = { ...q, q: i16(q.q), p: i16(q.p), len: q.n / q.fps };
+  const near = (k, to, dt, rate = 7) => (mix[k] = (mix[k] || 0) + (to - (mix[k] || 0)) * (1 - Math.exp(-dt * rate)));
+  const acc = new Float32Array(nb * 4), pos = [0, 0, 0], cur = new THREE.Quaternion(), tmp = new THREE.Quaternion(), E = new THREE.Euler(), v = new THREE.Vector3(); let total = 0;
+  function add(k, at, w, loop = true) {                                // one recording, at a moment (0..1), with a weight
+    if (w < .002) return; const n = k.n, f = (loop ? ((at % 1) + 1) % 1 : clamp(at, 0, .9999)) * (loop ? n : n - 1), i = Math.floor(f) % n, j = loop ? (i + 1) % n : Math.min(n - 1, i + 1), u = f - Math.floor(f), Q = k.q, P = k.p;
+    for (let b = 0; b < nb; b++) { const a = (i * nb + b) * 4, d = (j * nb + b) * 4, o = b * 4; let x = 0; for (let m = 0; m < 4; m++) x += Q[a + m] * Q[d + m]; const g = x < 0 ? -u : u; const q0 = Q[a] * (1 - u) + Q[d] * g, q1 = Q[a + 1] * (1 - u) + Q[d + 1] * g, q2 = Q[a + 2] * (1 - u) + Q[d + 2] * g, q3 = Q[a + 3] * (1 - u) + Q[d + 3] * g; const sg = acc[o] * q0 + acc[o + 1] * q1 + acc[o + 2] * q2 + acc[o + 3] * q3 < 0 ? -w : w; acc[o] += q0 * sg; acc[o + 1] += q1 * sg; acc[o + 2] += q2 * sg; acc[o + 3] += q3 * sg; }
+    for (let m = 0; m < 3; m++) pos[m] += w * (P[i * 3 + m] * (1 - u) + P[j * 3 + m] * u) / 10000; total += w;
+  }
+  const pose = (n, x, y, z, w) => { if (w > .002) B[n].quaternion.slerp(tmp.setFromEuler(E.set(x, y, z)), w); }, turnBy = (n, x, y, z) => B[n].quaternion.multiply(tmp.setFromEuler(E.set(x, y, z)));
+  const S_ = {}, T_ = new THREE.Vector3(), Eb = new THREE.Vector3(), Sh = new THREE.Vector3(), dir = new THREE.Vector3(), pole = new THREE.Vector3(), qp = new THREE.Quaternion(), qn = new THREE.Quaternion(), rest = {}, len = {};
+  for (const n of ['L', 'R']) { rest['arm' + n] = B['fore' + n].userData.rest.clone().normalize(); rest['fore' + n] = B['hand' + n].userData.rest.clone().normalize(); len['a' + n] = B['fore' + n].userData.rest.length(); len['f' + n] = B['hand' + n].userData.rest.length() + .035; }
+  function hold(n, x, y, z, w, ex = .75, ey = -1, ez = -.15) {       // put a hand at a place on or near her (her own space), elbow falling out and down
+    if (w < .003) return; const k = n === 'L' ? 1 : -1; B['clav' + n].updateWorldMatrix(true, true); T_.set(x, y, z); G.who.localToWorld(T_); B['arm' + n].getWorldPosition(Sh); const a = len['a' + n], f = len['f' + n], sc = 1; dir.copy(T_).sub(Sh); const d = clamp(dir.length(), .08, (a + f) * .998); dir.normalize(); pole.set(k * ex, ey, ez).applyQuaternion(G.who.getWorldQuaternion(qp)); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
+    const ca = clamp((a * a + d * d - f * f) / (2 * a * d), -1, 1), sa = Math.sqrt(1 - ca * ca); Eb.copy(dir).multiplyScalar(ca).addScaledVector(pole, sa); B['clav' + n].getWorldQuaternion(qp).invert(); v.copy(Eb).applyQuaternion(qp); qn.setFromUnitVectors(rest['arm' + n], v); B['arm' + n].quaternion.slerp(qn, w); B['arm' + n].updateWorldMatrix(false, true);
+    dir.multiplyScalar(d).add(Sh); B['fore' + n].getWorldPosition(Eb); v.copy(dir).sub(Eb).normalize(); B['arm' + n].getWorldQuaternion(qp).invert(); v.applyQuaternion(qp); qn.setFromUnitVectors(rest['fore' + n], v); B['fore' + n].quaternion.slerp(qn, w);
+  }
+  const aim = (n, x, y, z, w) => { if (w < .003) return; B['fore' + n].getWorldQuaternion(qp).invert(); v.set(x, y, z).normalize().applyQuaternion(G.who.getWorldQuaternion(qn)).applyQuaternion(qp); qn.setFromUnitVectors(rest['fore' + n], v); B['hand' + n].quaternion.slerp(qn, w); };
+  const PACE = 1.0, ease = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  let step = 0, open = 0, danceAt = 0, blinkAt = 2, lag = 0, lagV = 0, side = 0, sideV = 0, joy = 0, bend = 0;
+  return {
+    mix, get phase() { return step * 6.283; },
+    /* q: speed (m/s), turn (rad/s), and wishes: air, sit, dance, reach, lift, swing (speed), look [yaw, pitch], joy */
+    update(t, dt, q) {
+      const go = near('go', clamp(q.speed / .9, 0, 1), dt, 8), run = near('run', clamp((q.speed - 1.75) / 1.1, 0, 1), dt, 6), sit = near('sit', q.sit ? 1 : 0, dt, 4.5), dance = near('dance', q.dance ? 1 : 0, dt, 3.5), reach = near('reach', q.reach ? 1 : 0, dt, 7), lift = near('lift', q.lift ? 1 : 0, dt, 4.5), air = near('air', q.air ? 1 : 0, dt, 11);
+      // the feet keep pace with the ground
+      const W = clip.walk, R = clip.run, stride = W.speed * W.len * (1 - run) + R.speed * R.len * 1.32 * run; step += dt * q.speed / stride; if (q.dance) danceAt += dt; else if (dance < .02) danceAt = 0;
+      acc.fill(0); pos[0] = pos[1] = pos[2] = total = 0; const a = go * (1 - dance), set = [clip.dance0, clip.dance1, clip.dance2], all = set.reduce((u, k) => u + k.len / PACE - 1.2, 0); let x = Math.max(0, danceAt - 1.6) % all, di = 0; while (di < 2 && x > set[di].len / PACE - 1.2) { x -= set[di].len / PACE - 1.2; di++; } const D = set[di], Dn = set[(di + 1) % 3], dl = D.len / PACE, fade = clamp((x - (dl - 2.4)) / 1.2, 0, 1), pray = q.dance ? ease(0, .7, danceAt) * (1 - ease(1.7, 2.6, danceAt)) : 0;
+      add(clip.idle, t / (clip.idle.len * 1.35), (1 - go) * (1 - dance)); add(W, step, a * (1 - run)); add(R, step + .02, a * run); if (dance > .002) { add(D, x / dl, dance * (1 - fade), false); add(Dn, 0, dance * fade, false); }
+      for (let b = 0; b < nb; b++) { const o = b * 4; B[names[b]].quaternion.set(acc[o], acc[o + 1], acc[o + 2], acc[o + 3]).normalize(); }
+      const r = B.hips.userData.rest; B.hips.position.set(r.x + pos[0], r.y + pos[1], r.z + pos[2]);
+      // poses
+      const br = s(t * 1.6), S = sit, sw = clamp((q.swing || 0) * 1.6, -1, 1);
+      if (S > .002) { B.hips.position.lerp(r, S); pose('hips', -.06, 0, 0, S); pose('spine', .03 + .10 * sw, 0, 0, S); pose('chest', .05, 0, 0, S); pose('neck', .04, 0, 0, S); pose('head', -.04 - .05 * sw, 0, 0, S); }
+      for (const [n, k] of [['L', 1], ['R', -1]]) {
+        if (S > .002) { pose('thigh' + n, -1.36, k * .02, 0, S); pose('shin' + n, 1.22 + .42 * sw, 0, 0, S); pose('foot' + n, .22 - .15 * sw, 0, 0, S); const u = S * (1 - lift); pose('clav' + n, 0, 0, 0, u); pose('arm' + n, -.30, 0, -k * .12, u); pose('fore' + n, -1.95, 0, k * .10, u); pose('hand' + n, .15, 0, 0, u); }
+        if (air > .002) { pose('thigh' + n, k > 0 ? -.55 : .10, 0, 0, air); pose('shin' + n, k > 0 ? .85 : .45, 0, 0, air); pose('foot' + n, .45, 0, 0, air); pose('arm' + n, -.25, 0, k * .42, air * .85); pose('fore' + n, -.55, 0, 0, air * .8); }
+        if (lift > .002) { pose('clav' + n, 0, 0, k * .10, lift); pose('arm' + n, -1.95, 0, -k * .16, lift); pose('fore' + n, -.55, 0, 0, lift); pose('hand' + n, -.25, 0, 0, lift); }
+        if (reach > .002) { const u = reach * (k < 0 ? 1 : .35); pose('arm' + n, -1.05, 0, -k * .16, u); pose('fore' + n, -.30, 0, 0, u); pose('thigh' + n, -.34, 0, 0, reach * .8); pose('shin' + n, .58, 0, 0, reach * .8); pose('foot' + n, -.24, 0, 0, reach * .8); }
+      }
+      if (reach > .002) { B.hips.position.y -= .045 * reach; turnBy('spine', .30 * reach, 0, 0); turnBy('chest', .22 * reach, -.10 * reach, 0); turnBy('head', -.20 * reach, 0, 0); }
+      if (lift > .002) { turnBy('chest', -.08 * lift, 0, 0); turnBy('head', -.24 * lift, 0, 0); }
+      // leaning into a turn, breathing, and looking about
+      bend += (clamp((q.turn || 0) * .05 * (.4 + run), -.13, .13) - bend) * (1 - Math.exp(-dt * 5)); turnBy('spine', .05 * run * a, 0, -bend); turnBy('chest', .012 * br, 0, 0); const lk = q.look || [0, 0];
+      mix.ly = (mix.ly || 0) + (lk[0] - (mix.ly || 0)) * (1 - Math.exp(-dt * 4)); mix.lx = (mix.lx || 0) + (lk[1] - (mix.lx || 0)) * (1 - Math.exp(-dt * 4)); turnBy('neck', mix.lx * .35, mix.ly * .4, 0); turnBy('head', mix.lx * .65 + .02 * s(t * .7) * (1 - go), mix.ly * .6 + .05 * s(t * .37) * (1 - go) * (1 - dance), .02 * s(t * .53) * (1 - go));
+      // the little moments: smelling a flower (0..1 over the whole scene), singing, waving
+      const sm = q.smell || 0, down = sm ? ease(.02, .16, sm) * (1 - ease(.20, .32, sm)) : 0, nose = sm ? ease(.22, .36, sm) * (1 - ease(.70, .78, sm)) : 0, tuck = sm ? ease(.72, .82, sm) * (1 - ease(.92, 1, sm)) : 0, sniff = nose * (.5 + .5 * s(t * 3.1)), sing = near('sing', q.sing ? 1 : 0, dt, 4), wave = near('wave', q.wave ? 1 : 0, dt, 7);
+      if (down > .002) { const u = down; for (const n of ['L', 'R']) { pose('thigh' + n, -.95, 0, 0, u); pose('shin' + n, 1.45, 0, 0, u); pose('foot' + n, -.46, 0, 0, u); } B.hips.position.y -= .165 * u; B.hips.position.z -= .05 * u; turnBy('spine', .52 * u, 0, 0); turnBy('chest', .34 * u, -.12 * u, 0); turnBy('head', -.26 * u, 0, 0); }
+      if (nose > .002) { turnBy('chest', -.07 * sniff, 0, 0); turnBy('neck', .10 * nose - .05 * sniff, 0, 0); turnBy('head', .10 * nose - .10 * sniff, .06 * nose * s(t * .9), -.08 * nose); }
+      if (sing > .002) { const b = q.beat || t * 1.45; turnBy('hips', 0, 0, .035 * sing * s(b)); turnBy('chest', -.05 * sing, .16 * sing * s(b * .5), -.05 * sing * s(b)); turnBy('head', (-.07 - .05 * (q.voice || 0)) * sing, .14 * sing * s(b * .5 + .6), .09 * sing * s(b)); }
+      if (wave > .002) turnBy('head', 0, 0, .10 * wave);
+      if (pray > .002) { hold('R', -.042, .975, .175, pray, .95, -.5, -.2); hold('L', .042, .975, .175, pray, .95, -.5, -.2); G.who.updateMatrixWorld(true); aim('R', .22, 1, .22, pray); aim('L', -.22, 1, .22, pray); const bow = pray * ease(.5, 1.1, danceAt) * (1 - ease(1.2, 1.9, danceAt)); turnBy('spine', .16 * bow, 0, 0); turnBy('head', .22 * bow, 0, 0); }   // the greeting before a dance
+      if (down + nose + tuck > .002) { hold('R', -.10, .34 + .02 * s(t * 7), .33, down, .6, .2, -.6); hold('L', .15, .50, .27, down * .9, 1, .2, -.4); G.who.updateMatrixWorld(true); B.head.localToWorld(v.set(-.062, -.062, .150)); G.who.worldToLocal(v); hold('R', v.x, v.y, v.z, nose, .9, -1, .1); pose('handR', -.35, .2, .35, nose); hold('L', .03, .96, .17, nose * .8, .9, -1, -.1); B.head.localToWorld(v.set(-.165, .165, -.02)); G.who.worldToLocal(v); hold('R', v.x, v.y, v.z, tuck, 1, .1, .25); }
+      if (sing > .002) { const g = clamp(1 - (q.speed || 0), .25, 1) * sing * (1 - dance), b = (q.beat || t * 1.45) * .5, u = .5 + .5 * s(b), w = .5 + .5 * s(b + 2.2); hold('R', -.05 - .33 * u, 1.02 + .16 * u, .16 + .15 * s(b + .5) * u, g, .8, -1, -.1); hold('L', .05 + .33 * w, 1.00 + .18 * w, .16 + .13 * s(b + 2.8) * w, g, .8, -1, -.1); }
+      if (wave > .002) { hold('R', -.33 + .055 * s(t * 9), 1.42, .10, wave, 1, -.7, 0); }
+      for (const n of ['L', 'R']) {                                     // hands go round her head, never through it
+        G.who.updateMatrixWorld(true); B['hand' + n].getWorldPosition(v); B.head.worldToLocal(v); v.y -= .155; v.z -= .0; const R2 = .205, l = v.length(); if (l < R2 && !(sm && n === 'R') && !(sm && nose > .01)) { v.multiplyScalar(R2 / Math.max(l, .02)); v.y += .155; B.head.localToWorld(v); G.who.worldToLocal(v); hold(n, v.x, v.y, v.z, 1, 1, -.4, .3); }
+      }
+      // her pallu and hair trail behind and settle
+      const F = step * 12.566, want = clamp(q.speed * .10 + (q.air ? .25 : 0) - (q.swing || 0) * .8, -.45, .55) + .03 * s(t * 1.3) + .018 * s(t * 2.9); lagV += ((want - lag) * 40 - lagV * 6.5) * dt; lag += lagV * dt;
+      const ws = clamp(-(q.turn || 0) * .09, -.35, .35) + dance * .14 * s(t * 2.6) + .025 * s(t * .9); sideV += ((ws - side) * 38 - sideV * 6) * dt; side += sideV * dt;
+      E.setFromQuaternion(B.spine.quaternion); const lean = E.x + B.chest.quaternion.x * 2;                // cloth hangs straight down even when she leans
+      B.pal1.rotation.set(Math.max(-.03, lag * .6) - lean * .75, 0, side * .5); B.pal2.rotation.set(lag * .45 + .035 * s(t * 2.1) * (.3 + go), 0, side * .5 + .025 * s(t * 1.9)); B.pal3.rotation.set(lag * .35 + .07 * s(t * 4.7) * go * (.4 + run), 0, side * .45);
+      const nod = B.head.quaternion.x * 2; B.pony1.rotation.set(Math.max(-.04, lag * .5 - nod * .5 + .035 * s(F) * go), 0, side * .8 + .03 * s(F * .5) * go); B.pony2.rotation.set(lag * .35 + .06 * s(F - 1) * go, 0, side * .7 + .05 * s(F * .5 - .8) * go);
+      // her face
+      if (t > blinkAt + .24) blinkAt = t + 1.6 + 3.4 * Math.random(); const bk = (t - blinkAt) / .24; G.face.blink.value = bk > 0 && bk < 1 ? (bk < .38 ? bk / .38 : 1 - (bk - .38) / .62) : 0; if (nose > .3) { G.face.blink.value = Math.max(G.face.blink.value, ease(.36, .42, sm) * (1 - ease(.64, .69, sm))); }
+      const vo = sing * (q.voice || 0); open += (vo - open) * (1 - Math.exp(-dt * 22)); G.face.open.value = open;
+      joy += ((q.joy ? 1 : 0) - joy) * (1 - Math.exp(-dt * 4)); G.face.joy.value = Math.max(joy, sing * clamp(.35 + 1.1 * open, 0, 1));
+    },
+  };
+}
