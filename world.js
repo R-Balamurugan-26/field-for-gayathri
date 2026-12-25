@@ -11,7 +11,7 @@ export function height(x, z) {
   h += (6 + 7 * Math.sin(x * .031 + 2) * Math.cos(z * .027)) * smooth(62, 135, r); const k = Math.exp(-Math.pow(p / 12.5, 4)); return lerp(h, -.95 + .55 * smooth(4, 13, p), k);
 }
 export const WATER = height(SPOT.pond[0] + SPOT.pondR, SPOT.pond[1]) - .02;
-const LAND = /* glsl */`
+export const LAND = /* glsl */`
   float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
   float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
   float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -31,8 +31,8 @@ const COVER = `float cover(float a){return clamp((a-.5)/max(fwidth(a),.0001)+.5,
 
 export function makeWorld({ scene, small, U, maps, renderer }) {
   const W = {}, V = (...a) => new THREE.Vector3(...a);
-  Object.assign(U, { uT: { value: 0 }, uHer: { value: V() }, uSpeed: { value: 0 }, uSun: { value: V() }, uSunC: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uNight: { value: 0 }, uDay: { value: 0 }, uPx: { value: 1 }, uMoon: { value: V(.55, .52, -.65).normalize() } });
-  const material = o => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: 'uniform float uT,uPx,uSpeed;uniform vec3 uHer;\n' + LAND + AIR + o.vertexShader, fragmentShader: 'uniform float uT;uniform vec3 uHer,uMoon;\n' + LAND + AIR + COVER + o.fragmentShader });
+  Object.assign(U, { uT: { value: 0 }, uHer: { value: V() }, uSpeed: { value: 0 }, uSun: { value: V() }, uSunC: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uBed: { value: V() }, uNight: { value: 0 }, uDay: { value: 0 }, uPx: { value: 1 }, uMoon: { value: V(.55, .52, -.65).normalize() } });
+  const material = o => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: 'uniform float uT,uPx,uSpeed;uniform vec3 uHer,uBed;\n' + LAND + AIR + o.vertexShader, fragmentShader: 'uniform float uT;uniform vec3 uHer,uMoon;\n' + LAND + AIR + COVER + o.fragmentShader });
   const inst = (geo, at, n) => { const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); for (const k in at) g.setAttribute(k, at[k].isBufferAttribute ? at[k] : new THREE.InstancedBufferAttribute(new Float32Array(at[k]), at[k].length / n)); g.instanceCount = n; return g; };
   const put = (g, m, o = 0) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = o; scene.add(q); return q; };
   W.material = material; W.inst = inst; W.put = put;
@@ -50,7 +50,7 @@ export function makeWorld({ scene, small, U, maps, renderer }) {
         if(y>0.&&uNight>.02){vec2 g=vec2(atan(v.x,v.z)*62.,asin(y)*62.);vec2 i=floor(g);float h=hash(i);vec2 o=fract(g)-.5-(vec2(hash(i+3.),hash(i+7.))-.5)*.7;o.x*=cos(asin(y));float st=step(.80,h)*exp(-dot(o,o)*(90.+500.*hash(i+1.)))*(.5+.5*sin(uT*(1.+3.*h)+h*90.));c+=vec3(.85,.9,1.)*st*uNight*1.1*smoothstep(0.,.18,y)*(1.-ds);}
         // clouds lit from below by the evening sun
         if(y>.015){vec2 p=v.xz/(y+.16)*1.15+vec2(uT*.0045,0.);float n=fbm(p),m=fbm(p*1.1+vec2(.16*uSun.x,.16*uSun.z)*1.6);float a=smoothstep(.50,.80,n)*smoothstep(.015,.14,y)*(1.-.35*smoothstep(.5,1.,y));float lit=clamp(.55+(n-m)*3.6,0.,1.);
-          vec3 cl=mix(uHor*.42+uZen*.75,uHor*1.0+uSunC*.42,lit*(.55+.45*pow(max(s,0.),1.5)));c=mix(c,cl,a*.78*(1.-.55*uNight));}
+          vec3 cl=mix(uHor*.42+uZen*.75,uHor*1.0+uSunC*.42,lit*(.55+.45*pow(max(s,0.),1.5)));c=mix(c,cl,a*.78*(1.-.86*uNight));}
         // three rows of far hills
         vec2 az=normalize(v.xz+.00001);for(int i=0;i<3;i++){float f=float(i);float e=(.075-.018*f)+(.050-.010*f)*(fbm(az*(2.2+1.7*f)+vec2(f*9.+7.,f*3.+5.))-.42)*2.;vec3 hc=mix(uHaze*(.98-.13*f),uZen*.55+uAmb*.10,.18+.20*f);hc+=uSunC*.16*(1.-uNight)*pow(max(s,0.),8.);c=mix(c,hc,smoothstep(e+.0022,e-.0022,y));}
         gl_FragColor=vec4(c,1.);}` }), -10);
@@ -80,7 +80,7 @@ export function makeWorld({ scene, small, U, maps, renderer }) {
       vertexShader: /* glsl */`attribute vec4 aAt;uniform float uL;varying vec3 vW;varying float vY,vR,vD;
         void main(){vec2 c=cameraPosition.xz+(uHer.xz-cameraPosition.xz)*.6;vec2 w=c+mod(aAt.xy-c,uL)-uL*.5;float e=length(w-c)/(uL*.5);
           float pt=path(w),pd=length(w-POND);float keep=smoothstep(.55,1.15,pt)*smoothstep(${SPOT.pondR.toFixed(1)},${(SPOT.pondR + .9).toFixed(1)},pd)*smoothstep(1.,.78,e)*smoothstep(.55,.9,length(w-TREE));
-          float tall=noise(w*.16+3.);float cd=length(vec3(w.x,land(w)+.2,w.y)-cameraPosition);float h=(.20+.34*aAt.z*tall+.12*aAt.w)*keep*smoothstep(.35,1.6,cd);if(h<.03){gl_Position=vec4(2.,2.,2.,1.);return;}
+          float tall=noise(w*.16+3.);float cd=length(vec3(w.x,land(w)+.2,w.y)-cameraPosition);float h=(.20+.34*aAt.z*tall+.12*aAt.w)*keep*smoothstep(.35,1.6,cd)*(1.-.62*uBed.z*smoothstep(11.,8.,length(w-uBed.xy)));if(h<.03){gl_Position=vec4(2.,2.,2.,1.);return;}
           float a=aAt.w*6.283;vec2 s=vec2(cos(a),sin(a));vec3 view=normalize(cameraPosition-vec3(w.x,0.,w.y));vec2 face=normalize(vec2(view.z,-view.x));s=normalize(mix(s,face*sign(dot(s,face)+.001),.55));
           float y=position.y,wd=(.013+.010*aAt.z)*(1.+e*2.2);vec3 p=vec3(w.x,land(w),w.y);p.xz+=s*position.x*wd;
           float gust=noise(w*.12-vec2(uT*.55,uT*.25)),wv=sin(uT*(1.6+aAt.z)+w.x*.8+w.y*.5)*.10+gust*.42-.12;vec2 b=vec2(.85,.45)*wv+(aAt.zw-.5)*.5;
@@ -100,7 +100,7 @@ export function makeWorld({ scene, small, U, maps, renderer }) {
       vertexShader: /* glsl */`attribute vec4 aAt;attribute vec2 aB;uniform float uL;varying vec2 vUv,vP;varying vec3 vW;varying float vK,vS,vR;
         void main(){vec2 c=cameraPosition.xz+(uHer.xz-cameraPosition.xz)*.6;vec2 w=c+mod(aAt.xy-c,uL)-uL*.5;float e=length(w-c)/(uL*.5);float pt=path(w),pd=length(w-POND);
           float dn=smoothstep(.36,.68,noise(w*.13+11.))+.75*smoothstep(2.4,1.2,pt)+.8*smoothstep(${(SPOT.pondR + 3.5).toFixed(1)},${(SPOT.pondR + 1).toFixed(1)},pd)+.7*smoothstep(8.,3.,length(w-TREE))+.05;
-          float keep=step(aB.x,dn)*smoothstep(.75,1.1,pt)*smoothstep(${(SPOT.pondR + .5).toFixed(1)},${(SPOT.pondR + 1.1).toFixed(1)},pd)*smoothstep(1.,.86,e)*step(.9,length(w-TREE))*smoothstep(.9,2.3,length(vec3(w.x,land(w)+.35,w.y)-cameraPosition));if(keep<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
+          float keep=step(aB.x,dn)*smoothstep(.75,1.1,pt)*smoothstep(${(SPOT.pondR + .5).toFixed(1)},${(SPOT.pondR + 1.1).toFixed(1)},pd)*smoothstep(1.,.86,e)*step(.9,length(w-TREE))*smoothstep(.9,2.3,length(vec3(w.x,land(w)+.35,w.y)-cameraPosition))*(1.-uBed.z*smoothstep(10.5,9.,length(w-uBed.xy)));if(keep<.02){gl_Position=vec4(2.,2.,2.,1.);return;}
           float k=noise(w*.075+4.)+(aB.y-.5)*.20;vK=k<.30?7.:k<.38?0.:k<.45?1.:k<.50?2.:k<.60?(aAt.z<.6?4.:3.):k<.74?(aAt.z<.65?5.:6.):(aAt.z<.5?7.:3.);
           float sz=(vK==7.?.105:vK==1.?.085:vK==2.?.080:vK==6.?.085:.110)*(.75+.65*aAt.w)*keep,h=(.24+.36*aAt.z)*(.7+.3*keep);vec3 root=vec3(w.x,land(w),w.y);
           float gust=noise(w*.12-vec2(uT*.55,uT*.25));vec2 b=vec2(.85,.45)*(gust*.34-.08+.05*sin(uT*2.+aAt.w*40.))+(vec2(aAt.z,aB.y)-.5)*.35;vec2 q=w-uHer.xz;float pr=exp(-dot(q,q)*3.4)*smoothstep(.9,0.,uHer.y-land(uHer.xz));b+=normalize(q+.001)*pr*1.5;h*=1.-.35*pr;
@@ -163,7 +163,7 @@ export function makeWorld({ scene, small, U, maps, renderer }) {
 
   /* ---- the light of the hour: 0 golden evening, 1 dusk, 2 night ---- */
   const C = (r, g, b) => new THREE.Color(r, g, b), KEY = {
-    uSunC: [C(1.75, 1.02, .46), C(.62, .26, .22), C(.16, .22, .42)], uAmb: [C(.44, .47, .56), C(.27, .25, .42), C(.105, .145, .29)], uZen: [C(.085, .215, .56), C(.045, .07, .24), C(.006, .012, .050)], uHor: [C(1.02, .50, .20), C(.82, .30, .26), C(.040, .062, .165)], uHaze: [C(.74, .45, .27), C(.34, .20, .29), C(.030, .046, .105)] };
+    uSunC: [C(1.75, 1.02, .46), C(.62, .26, .22), C(.16, .22, .42)], uAmb: [C(.44, .47, .56), C(.27, .25, .42), C(.105, .145, .29)], uZen: [C(.085, .215, .56), C(.045, .07, .24), C(.0045, .007, .044)], uHor: [C(1.02, .50, .20), C(.82, .30, .26), C(.030, .019, .092)], uHaze: [C(.74, .45, .27), C(.34, .20, .29), C(.022, .020, .070)] };
   const hemi = new THREE.HemisphereLight(0xffffff, 0x6a6040, 1), sun = new THREE.DirectionalLight(0xffffff, 1), fill = new THREE.DirectionalLight(0xfff1e0, 1); scene.add(hemi, sun, sun.target, fill, fill.target); W.fill = fill; scene.fog = new THREE.FogExp2(0xffffff, .0045);
   const evening = V(-.15, .175, -.97).normalize(), low = V(-.15, -.06, -.98).normalize();
   W.hour = h => {

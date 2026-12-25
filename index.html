@@ -50,6 +50,10 @@ body::before,body::after{content:"";position:fixed;left:0;right:0;height:9vh;bac
 body::before{top:0;transform-origin:top}body::after{bottom:0;transform-origin:bottom}
 .film::before,.film::after{transform:none}
 .film #top,.film #say,.film #near{opacity:0;pointer-events:none}.film #top button{pointer-events:none}.film #stick{opacity:.35}.film #acts button:not(.on){opacity:.5}.film #acts,.film #stick{z-index:2}
+.show #near{opacity:0;pointer-events:none}.show #top,.show #acts{opacity:.45}.show #stick{opacity:.35}
+.hush #acts,.hush #stick{opacity:0;pointer-events:none}.hush #acts button{pointer-events:none}
+.night #say{top:auto;bottom:calc(264px + env(safe-area-inset-bottom));font-size:clamp(21px,5.4vw,32px)}.night #say.big{font-size:clamp(30px,7.6vw,46px)}.show #say.big{bottom:calc(208px + env(safe-area-inset-bottom))}.hush #say{bottom:11vh}
+@media (min-aspect-ratio:1/1){.night #say{bottom:calc(44px + 11vh);padding:0 210px}.show #say.big{bottom:calc(20px + 8vh)}.hush #say{bottom:11vh}}
 @media (min-aspect-ratio:1/1) and (pointer:fine){#near{bottom:44px}}
 @media (max-height:480px){#acts button{width:66px;height:66px;font-size:14px}#acts svg{width:22px;height:22px}#stick{top:calc(100% - 86px)}#near{bottom:22px}#say{top:62px}#gate{padding-bottom:18px;gap:6px}#gate h1{font-size:40px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

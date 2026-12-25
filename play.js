@@ -5,12 +5,14 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { makeWorld, height, SPOT, WATER, clamp, lerp, smooth, rnd } from './world.js';
 import { makeGayu, mover } from './gayu.js';
+import { makeNight, STORY, T as SHOW } from './night.js';
+import { makeBirds } from './birds.js';
 
 /* ---- Words. Change these freely. ---- */
 const WORDS = {
   touch: 'Push the round stick to walk. Push it all the way to run.', keys: 'Arrow keys or WASD to walk, Shift to run, Space to jump. Drag to look around.',
   find: 'Twelve flowers are glowing in the field. Can you pick them all?',
-  half: 'Halfway there.', portrait: 'Every flower here is for you', night: 'The fireflies are coming out. Run through them, and light a lantern.',
+  half: 'Halfway there.', portrait: 'Every flower here is for you', night: 'Walk among the flowers, catch the fireflies, light a lantern.',
   swing: 'Tap Push to swing higher.', many: 'Look up.',
 };
 const DO = { dance: 'Dance', jump: 'Jump', sing: 'Sing', smell: 'Smell' };
@@ -21,7 +23,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, 
 renderer.setClearColor(0x2c3a55);
 
 /* ---- Files ---- */
-const FL = small ? 'flowers-small.webp' : 'flowers.webp', sizes = { 'gayu-1.txt': 2000000, 'gayu-2.txt': 1897000, 'voice.json': 6000, 'moves.json': 400000, 'gayu.webp': 235000, 'gayu-face.webp': 288000, 'leaves.webp': 140000, 'wing.png': 142000, 'petals.json': 798000, [FL]: small ? 247000 : 483000 }, got = {};
+const FL = small ? 'flowers-small.webp' : 'flowers.webp', sizes = { 'gayu-1.txt': 2000000, 'gayu-2.txt': 1897000, 'voice.json': 6000, 'moves.json': 400000, 'gayu.webp': 235000, 'gayu-face.webp': 288000, 'leaves.webp': 140000, 'wing.png': 142000, 'petals.json': 798000, 'figures.json': 206000, 'beats.json': 7500, 'eyes.png': 163000, 'feather.webp': 90000, [FL]: small ? 247000 : 483000 }, got = {};
 async function load(n) {
   const r = await fetch(n); if (!r.ok) throw new Error(n); if (!r.body) return r.blob(); const rd = r.body.getReader(), parts = [];
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got[n] = (got[n] || 0) + value.length; const all = Object.values(sizes).reduce((a, b) => a + b), now = Object.entries(got).reduce((a, [k, v]) => a + Math.min(v, sizes[k]), 0); $('enter').textContent = `Growing the field, ${Math.round(now / all * 100)}%`; }
@@ -37,11 +39,11 @@ const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const START = [1.5, 9];
 const me = { p: V(START[0], 0, START[1]), v: V(), yaw: Math.PI, vy: 0, air: false, idle: 0, mode: 'walk', dance: false, reach: 0, lift: 0, joy: 0, turn: 0, sing: false, smell: null, wave: 0, auto: null, touched: 0 };
 const cam = { yaw: 0, pitch: .16, dist: 4.4, ty: 0, tp: null, held: 0, at: V(), pos: V(), look: V(), ready: false, show: null, k: 0, film: 0, shot: -1, dy: 0 };   // yaw 0 looks towards the sunset
-let W, G, M, t = 0, playing = false, hour = 0, hourTo = 0, picked = 0, portraitAt = -1, ready = false, caught = 0, lit = 0, swing = null, saidNight = false;
+let W, G, M, t = 0, playing = false, hour = 0, hourTo = 0, picked = 0, N = null, B = null, plumes = 0, beats = null, dip = null, dark = 0, ready = false, caught = 0, lit = 0, swing = null, saidNight = false;
 
 /* ---- Words on the screen ---- */
 let sayT = 0; const say = (x, s = 5, big = false) => { const e = $('say'); e.textContent = x; e.classList.toggle('big', big); e.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => e.classList.remove('on'), s * 1000); };
-const tell = () => { const n = []; n.push(picked < NEED ? picked ? `Flowers ${picked} of ${NEED}` : `Find ${NEED} flowers` : 'All 12 flowers'); if (caught) n.push(`Fireflies ${caught}`); if (lit) n.push(`Lanterns ${lit}`); $('count').replaceChildren(...n.map(x => Object.assign(document.createElement('span'), { textContent: x }))); };
+const tell = () => { const n = []; n.push(picked < NEED ? picked ? `Flowers ${picked} of ${NEED}` : `Find ${NEED} flowers` : 'All 12 flowers'); if (caught) n.push(`Fireflies ${caught}`); if (lit) n.push(`Lanterns ${lit}`); if (plumes) n.push(`Feathers ${plumes}`); $('count').replaceChildren(...n.map(x => Object.assign(document.createElement('span'), { textContent: x }))); };
 
 /* ---- Small sounds, plucked like a veena string ---- */
 let AC = null; const NOTE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 28];
@@ -49,7 +51,7 @@ function pluck(k, vol = .16, when = 0) { if (!AC || song.muted) return; const f 
 
 /* ---- Things to find and play with ---- */
 const toys = {};
-function makeToys(maps, petals) {
+function makeToys(maps) {
   const { material, inst, put } = W, quad = () => new THREE.PlaneGeometry(2, 2), dyn = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
   /* the twelve glowing flowers */
   const at = [[4.5, 1], [-3.5, -5], [10, -9], [-9, -13.5], [15, 3], [-15.5, -18], [13.5, -19], [-26, -22], [30, -7.5], [3, -27], [-14, 5], [20, -33]].slice(0, NEED), A = dyn(NEED, 4);
@@ -91,19 +93,6 @@ function makeToys(maps, petals) {
       float a=uT*(1.+2.*aS.w)+aS.x*30.;vec3 ax=normalize(aS.xyz-.5+.01);vec3 v=vec3(position.xy*vec2(.62,1.)*s,0.);float cs=cos(a),sn=sin(a);v=v*cs+cross(ax,v)*sn+ax*dot(ax,v)*(1.-cs);vW=p+v;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
     fragmentShader: `varying vec2 q;varying vec3 c,vW;void main(){float d=length(vec2(q.x*(1.12+.30*q.y),q.y));float a=clamp((1.-d)/max(fwidth(d),.001)+.5,0.,1.);if(a<.02)discard;gl_FragColor=vec4(air(c*(.8+.25*q.y)*(uAmb*1.3+uSunC*.75),vW),a);}` }));
 
-  /* her portrait, made of petals, in the sky */
-  const pos = Float32Array.from(new Int16Array(bytes(petals.pos).buffer), v => v / 1000), N = petals.n, sd = new Float32Array(N * 4); for (let i = 0; i < N * 4; i++) sd[i] = rnd();
-  toys.sky = { uAt: { value: -1 }, uG: { value: new THREE.Matrix4() } };
-  toys.skyMesh = put(inst(new THREE.PlaneGeometry(2, 2), { aTo: new THREE.InstancedBufferAttribute(pos, 3), aRgb: new THREE.InstancedBufferAttribute(bytes(petals.rgb), 3, true), aM: new THREE.InstancedBufferAttribute(bytes(petals.misc), 4), aS: new THREE.InstancedBufferAttribute(sd, 4) }, N), material({ side: THREE.DoubleSide, alphaToCoverage: true, uniforms: toys.sky,
-    vertexShader: /* glsl */`attribute vec3 aTo,aRgb;attribute vec4 aM,aS;uniform float uAt;uniform mat4 uG;varying vec2 q;varying vec3 c;varying float vK;
-      void main(){q=position.xy;float k=aM.z;bool halo=k==2.||k==6.;float t=uT-uAt,go=aS.x*2.2,here=ss(0.,1.,(t-go-(halo?3.2:k==3.?4.2:1.4*aS.y))/3.4);float rise=ss(0.,1.,(t-go)/1.6);if(t<go){gl_Position=vec4(2.,2.,2.,1.);return;}
-      vec3 to=aTo;float ang=-aM.y/255.*6.28318;if(halo){vec2 o=vec2(-.32,.25);float w=t*.03;mat2 R=mat2(cos(w),sin(w),-sin(w),cos(w));to.xy=o+R*(to.xy-o);ang+=w;}if(k==3.)to.y-=4.95;else to.x+=.16;to.z+=.045*sin(to.x*1.7+uT*1.2)+.03*sin(to.y*2.3-uT*.9);
-      float a=aS.z*6.283+t*(1.3-.5*aS.y),r=(1.2+7.*sqrt(aS.y))*(1.-.4*rise);vec3 st=uHer+vec3(cos(a)*r,.3+rise*(3.+9.*aS.w),sin(a)*r);vec3 home=(uG*vec4(to,1.)).xyz;vec3 p=mix(st,home,here);p.y+=sin(here*3.1416)*3.*aS.w;
-      float sc=length(uG[0].xyz),s=mix(.045,aM.x/1200.*sc,here);bool fl=k==3.||k==4.||k==6.;if(!fl)ang-=1.5708;vec2 e=position.xy*s*(fl?vec2(k==3.?.72:.95):vec2(.62,.86));e=mat2(cos(ang),sin(ang),-sin(ang),cos(ang))*e;vec3 o=(uG*vec4(e/sc,0.,0.)).xyz;
-      float lo=1.-here,b=lo*(aS.y*9.+uT*3.);vec3 ax=normalize(aS.xyz-.5+.01);o=o*cos(b)+cross(ax,o)*sin(b)+ax*dot(ax,o)*(1.-cos(b));vec3 own=pow(aRgb,vec3(2.2));vec3 gd=aS.z<.35?vec3(1.,.2,.42):aS.z<.65?vec3(1.,.5,.1):vec3(1.,.9,.78);
-      c=mix(gd,own*(k==3.?1.35:halo?1.25:1.12),ss(.3,.95,here));vK=k==3.?2.:fl?1.:0.;gl_Position=projectionMatrix*viewMatrix*vec4(p+o,1.);}`,
-    fragmentShader: `varying vec2 q;varying vec3 c;varying float vK;void main(){float d;if(vK<.5)d=length(vec2(q.x*(1.12+.30*q.y),q.y));else{float a=atan(q.y,q.x),r=length(q);d=r/(.60+.40*sqrt(abs(cos(a*2.5))));}float al=clamp((1.-d)/max(fwidth(d),.001)+.5,0.,1.);if(al<.02)discard;gl_FragColor=vec4(c,al);}` }), 2); toys.skyMesh.visible = false;
-
   /* brass lamps that stand round her while she dances */
   { const n = 10, prof = [[0, 0], [.105, 0], [.110, .02], [.060, .05], [.030, .08], [.022, .16], [.040, .19], [.022, .22], [.018, .40], [.036, .43], [.018, .46], [.020, .58], [.060, .60], [.115, .635], [.122, .655], [.050, .645], [.018, .66], [.014, .74], [.026, .765], [.004, .80]].map(p => new THREE.Vector2(...p));
     const m = new THREE.InstancedMesh(new THREE.LatheGeometry(prof, 18), new THREE.MeshStandardMaterial({ color: 0xc98a2b, roughness: .32, metalness: .25, emissive: 0x3a1c04 }), n), X = new THREE.Matrix4(), A = dyn(n * 5, 4), at = []; m.frustumCulled = false; scene.add(m); const glow = new THREE.PointLight(0xffb45a, 0, 5, 1.6); scene.add(glow);
@@ -135,11 +124,7 @@ function pick(i) {
   toys.glow.taken[i] = t; picked++; me.reach = .7; me.joy = 1.6; pluck(picked + 1); pluck(picked + 3, .10, .10); tell();
   if (picked === NEED / 2) say(WORDS.half, 3); if (picked === NEED) { for (let k = 0; k < 8; k++) pluck(k + 2, .13, .25 + k * .11); setTimeout(bloomSky, 900); }
 }
-function bloomSky() {                                                 // stand her portrait in front of where the player looks
-  portraitAt = t; const y = cam.yaw, tall = camera.aspect < 1, f = V(-Math.sin(y), 0, -Math.cos(y)), d = tall ? 44 : 34, s = tall ? 1.75 : 1.9, c = V().copy(me.p).addScaledVector(f, d); c.y = me.p.y + (tall ? 27.5 : 25);
-  const m = toys.sky.uG.value; m.makeRotationFromQuaternion(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(V().copy(me.p).setY(me.p.y + 3), c, V(0, 1, 0)))); m.scale(V(s, s, s)); m.setPosition(c.x, c.y + s * .9, c.z); toys.sky.uAt.value = t; toys.skyMesh.visible = true; cam.tp = tall ? -.40 : -.47; cam.tpT = t + 9; me.joy = 9;
-  setTimeout(() => say(WORDS.portrait, 6, true), 6500); setTimeout(() => { if (hourTo < 1.5) setHour(2); }, 14000);
-}
+function bloomSky() { say(WORDS.portrait, 3.2, true); setTimeout(() => setHour(2, true), 2600); }   // the last flower opens the night garden
 /* the little moments */
 const BLOOMS = [0xe8265a, 0xff7a1c, 0xf7f0ff, 0xb03ae0, 0xffc21f, 0xff5fa2], WEAR = [[-.128, .185, .012, -1, .25, .35], [.128, .185, .012, 1, .25, .35], [-.112, .245, .018, -.85, .65, .3], [.112, .245, .018, .85, .65, .3], [-.130, .120, -.030, -1, .0, .25]];
 const puff = (kind, x, y, z, o = {}) => { const F = toys.fx, p = F.list[F.at = (F.at + 1) % F.n]; Object.assign(p, { kind, x, y, z, vx: rnd(-.12, .12), vy: rnd(.22, .42), vz: rnd(-.12, .12), life: 1, len: 2.2, size: .07, spin: rnd(-.3, .3), k: rnd() }, o); };
@@ -150,7 +135,14 @@ function wear(f) {                                                    // the flo
 function sing() { if (!me.auto) done(); me.sing = !me.sing; if (me.sing) me.dance = false; if (me.sing) { me.auto = null; if (me.mode === 'walk') show(me.yaw - .45, 2.7, .05, 9); if (song.muted) sound(true); } else if (cam.show) cam.show.till = t; }
 function greet() { me.wave = 2.2; me.joy = 2.6; pluck(5, .12); pluck(8, .10, .12); G.bones.head.getWorldPosition(v1); for (let i = 0; i < 7; i++) puff(3, v1.x + rnd(-.25, .25), v1.y + rnd(.1, .35), v1.z + rnd(-.25, .25), { size: rnd(.035, .07), len: rnd(1.4, 2.4) }); }
 let voices = null; const voice = () => { if (!voices || song.paused) return playing ? .5 + .5 * Math.sin(t * 9) * Math.sin(t * 2.3) : 0; const x = song.currentTime * voices.fps, i = Math.floor(x), a = voices.v; return lerp(a[i] || 0, a[i + 1] || 0, x - i) / 255; };
-function setHour(h) { hourTo = h; $('hour').textContent = h > 1 ? 'Evening' : 'Night'; }
+function setHour(h, again) { if (dip || (h === hourTo && !again)) return; dip = { t: 0, h }; $('hour').textContent = h > 1 ? 'Evening' : 'Night'; }
+function turn() {                                                     // in the dark moment between: evening becomes the night garden, or the other way
+  hour = hourTo = dip.h; if (me.mode === 'swing') leave(); done(); me.dance = me.sing = false; me.lift = 0; me.auto = null; me.touched = t; cam.show = null; cam.k = cam.film = 0; $('say').classList.remove('on'); clearTimeout(sayT); told = 0; const bed = U.uBed.value;
+  if (hour > 1) { const [x, z, yaw] = N.plant(me.p.x, me.p.z, cam.yaw, W.solids, camera.aspect < 1); me.p.set(x, height(x, z), z); me.v.set(0, 0, 0); me.yaw = yaw + Math.PI; bed.set(x, z, 1); N.begin(0); cam.yaw = yaw; cam.pitch = .13; cam.ready = false; B.place(stage()); try { song.currentTime = 0; } catch {} if (playing) song.play().catch(() => {}); }
+  else { N.end(); bed.z = 0; U.uMoon.value.set(.55, .52, -.65).normalize(); }
+}
+const stage = () => N.on ? { x: U.uBed.value.x, z: U.uBed.value.y, yaw: N.yaw, wide: 1, still: !me.dance } : me.dance && me.mode === 'walk' ? { x: me.p.x, z: me.p.z, yaw: cam.dy } : null;
+let told = 0; const beatNow = () => { if (!beats || song.paused) return 0; return (beats.env[Math.floor(song.currentTime * beats.rate) % beats.env.length] || 0) / 255; };
 function light() {                                                    // she lifts a lantern and lets it go
   if (me.lift > 0 || me.smell) return; me.lift = 2.6; me.joy = 3; me.dance = false; const l = { x: 0, y: 0, z: 0, s: .15, age: 0, held: 1, k: rnd(0, 60) }; toys.lamps.list.unshift(l); if (toys.lamps.list.length > 40) toys.lamps.list.length = 40; lit++; tell(); pluck(4, .12, .9); pluck(7, .12, 1.15); pluck(9, .12, 1.4);
   if (lit === 3 && !toys.lamps.sky) { toys.lamps.sky = t + 4; setTimeout(() => say(WORDS.many, 4, true), 5200); }
@@ -158,10 +150,10 @@ function light() {                                                    // she lif
 function sit() { cam.show = null; swing = { since: t }; me.mode = 'swing'; me.dance = false; toys.swing.v += .5; cam.ty = null; cam.yaw = toys.swing.g.rotation.y + .75; cam.pitch = .08; $('jump').lastChild.textContent = 'Push'; say(WORDS.swing, 3.5); }
 function leave() { const s = toys.swing; swing = null; me.mode = 'walk'; const f = s.g.rotation.y; me.p.set(s.g.position.x + Math.sin(f) * .9, 0, s.g.position.z + Math.cos(f) * .9); me.p.y = height(me.p.x, me.p.z); me.yaw = f; me.vy = 0; $('jump').lastChild.textContent = DO.jump; }
 function jump() { done(); if (me.dance) me.dance = false; if (me.mode === 'swing') { const s = toys.swing; s.v += (s.v >= 0 ? 1 : -1) * .42; me.joy = 2; pluck(3 + Math.floor(rnd(0, 4)), .07); return; } if (!me.air && !me.smell) { me.vy = 4.3; me.air = true; me.dance = false; } }
-const done = () => { if (me.smell) { wear(toys.hold); toys.hold = null; me.smell = null; } }, dance = () => { if (me.mode === 'swing') leave(); done(); me.dance = !me.dance; if (me.dance) { me.sing = false; cam.show = null; cam.dy = me.yaw; cam.from2 = t; cam.shot = -1; cam.free = false; cam.yaw = me.yaw + .1; cam.pitch = .10; cam.held = t; toys.ring.place(); if (song.muted) sound(true); } };
+const done = () => { if (me.smell) { wear(toys.hold); toys.hold = null; me.smell = null; } }, dance = () => { if (me.mode === 'swing') leave(); done(); me.dance = !me.dance; if (me.dance) { me.sing = false; cam.show = null; if (N.on && Math.hypot(me.p.x - U.uBed.value.x, me.p.z - U.uBed.value.y) < 9) { N.free = true; me.yaw = N.yaw; } cam.dy = me.yaw; cam.from2 = t; cam.shot = -1; cam.free = false; cam.yaw = me.yaw + .1; cam.pitch = .10; cam.held = t; toys.ring.place(); if (song.muted) sound(true); } };
 function nearby() {
   const s = toys.swing, d = Math.hypot(me.p.x - s.g.position.x, me.p.z - s.g.position.z); const b = $('near'); let k = '';
-  if (me.mode === 'swing') k = 'Get down'; else if (d < 2.6) k = 'Sit on the swing'; else if (hour > .8 && me.lift <= 0) k = 'Light a lantern'; if (b.textContent !== k) b.textContent = k; b.hidden = !k || !playing;
+  if (me.mode === 'swing') k = 'Get down'; else if (d < 2.6) k = 'Sit on the swing'; else if (hour > .8 && me.lift <= 0 && (N.free || N.t > SHOW.free)) k = 'Light a lantern'; if (b.textContent !== k) b.textContent = k; b.hidden = !k || !playing;
 }
 $('near').onclick = () => { woke(); const k = $('near').textContent; if (k === 'Get down') leave(); else if (k === 'Sit on the swing') sit(); else if (k) light(); };
 
@@ -172,13 +164,14 @@ view.addEventListener('pointerdown', e => {
   if (!playing) return; woke(); try { view.setPointerCapture(e.pointerId); } catch {}
   const b = base.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2, on = Math.hypot(e.clientX - bx, e.clientY - by) < 84;
   if (stick.id === null && (on || (e.pointerType !== 'mouse' && e.clientX < innerWidth * .46 && e.clientY > innerHeight * .35))) { Object.assign(stick, { id: e.pointerId, x: on ? bx : e.clientX, y: on ? by : e.clientY, from: t, far: 0 }); base.style.left = stick.x + 'px'; base.style.top = stick.y + 'px'; base.classList.add('on'); push(e); }
-  else if (look.id === null) Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, from: t });
+  else if (look.id === null) { Object.assign(look, { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, from: t }); petalsAt(e, 1.15); }
 });
 function push(e) { let x = e.clientX - stick.x, y = e.clientY - stick.y; const l = Math.hypot(x, y), m = 46; stick.far = Math.max(stick.far, l); if (l > m) { x *= m / l; y *= m / l; } stick.dx = x / m; stick.dy = y / m; knob.style.transform = `translate(${x}px,${y}px)`; base.classList.toggle('run', l > m * .9); }
 view.addEventListener('pointermove', e => {
   if (e.pointerId === stick.id) { push(e); woke(); }
-  else if (e.pointerId === look.id) { const k = e.pointerType === 'mouse' ? .0042 : .0062; look.far += Math.abs(e.clientX - look.x) + Math.abs(e.clientY - look.y); if (look.far > 8 && me.dance) cam.free = true; if (look.far > 8 && cam.show) { cam.yaw = cam.now; cam.show = null; cam.k = 0; } cam.yaw -= (e.clientX - look.x) * k; cam.pitch = clamp(cam.pitch + (e.clientY - look.y) * k * .8, -.62, 1.15); look.x = e.clientX; look.y = e.clientY; cam.held = t; cam.tp = null; woke(); }
+  else if (e.pointerId === look.id) { const k = e.pointerType === 'mouse' ? .0042 : .0062; look.far += Math.abs(e.clientX - look.x) + Math.abs(e.clientY - look.y); if (look.far > 8 && me.dance) cam.free = true; if (look.far > 8 && N.t > SHOW.end) N.free = true; if (look.far > 8 && cam.show) { cam.yaw = cam.now; cam.show = null; cam.k = 0; } cam.yaw -= (e.clientX - look.x) * k; cam.pitch = clamp(cam.pitch + (e.clientY - look.y) * k * .8, -.62, 1.15); look.x = e.clientX; look.y = e.clientY; cam.held = t; cam.tp = null; woke(); petalsAt(e, .5); }
 });
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let touchT = 0; function petalsAt(e, k) { if (!N.on || (k < 1 && t - touchT < .13)) return; touchT = t; ray.setFromCamera(ndc.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera); N.touch(ray.ray, k); }
 const onHer = e => { G.bones.head.getWorldPosition(v1).project(camera); G.bones.hips.getWorldPosition(v2).project(camera); const X = v => (v.x * .5 + .5) * innerWidth, Y = v => (.5 - v.y * .5) * innerHeight, h = Math.abs(Y(v2) - Y(v1)); return v1.z < 1 && Math.abs(e.clientX - X(v1)) < Math.max(34, h * .6) && e.clientY > Y(v1) - Math.max(30, h * .7) && e.clientY < Y(v2) + h; };
 for (const k of ['pointerup', 'pointercancel']) view.addEventListener(k, e => {
   const h = e.pointerId === stick.id ? stick : e.pointerId === look.id ? look : null; if (!h) return; if (k === 'pointerup' && h.far < 8 && t - h.from < .4 && onHer(e)) greet(); h.id = null;
@@ -210,10 +203,15 @@ const SHOTS = [                                                       // angle f
 const BAR = 60 / 115 * 8;
 function film(dt, tall) {
   const on = me.dance && me.mode === 'walk' && !cam.free; cam.film = clamp(cam.film + (on ? dt / 1.1 : -dt / .7), 0, 1); document.body.classList.toggle('film', on); if (cam.film <= 0) return; const u0 = t - cam.from2, n = Math.floor(u0 / BAR); if (on) { cam.shot = n % SHOTS.length; cam.u = u0 / BAR - n; }
-  const S = SHOTS[Math.max(0, cam.shot)], e = cam.u, a = (S.sun ? 0 : cam.dy) + lerp(S.a[0], S.a[1], e), d = lerp(S.d[0], S.d[1], e) * (tall ? (S.face ? 1.12 : 1.30) : 1), hd = G.bones.head.getWorldPosition(v4); if (!cam.f || cam.fs !== cam.shot) { cam.f = hd.clone(); cam.fs = cam.shot; } cam.f.lerp(hd, 1 - Math.exp(-dt * 5));
-  v1.set(me.p.x, me.p.y + (S.y || 0), me.p.z); if (S.face) v1.copy(cam.f).setY(cam.f.y + .07); else { v1.x = lerp(v1.x, cam.f.x, .4); v1.z = lerp(v1.z, cam.f.z, .4); } if (tall && !S.face) v1.y -= .10; v2.set(v1.x + Math.sin(a) * d, me.p.y + lerp(S.h[0], S.h[1], e), v1.z + Math.cos(a) * d); const g = height(v2.x, v2.z) + .55; if (v2.y < g) v2.y = g;
+  const S = SHOTS[Math.max(0, cam.shot)], e = cam.u, nt = N.on && !S.face, up = nt ? .33 * lerp(S.d[0], S.d[1], e) : 0, a = (S.sun && !N.on ? 0 : cam.dy) + lerp(S.a[0], S.a[1], e), d = lerp(S.d[0], S.d[1], e) * (tall ? (S.face ? 1.12 : nt ? 1.12 : 1.30) : 1) * (nt ? 1.62 : 1), hd = G.bones.head.getWorldPosition(v4); if (!cam.f || cam.fs !== cam.shot) { cam.f = hd.clone(); cam.fs = cam.shot; } cam.f.lerp(hd, 1 - Math.exp(-dt * 5));
+  v1.set(me.p.x, me.p.y + (S.y || 0) + up, me.p.z); if (S.face) v1.copy(cam.f).setY(cam.f.y + .07); else { v1.x = lerp(v1.x, cam.f.x, .4); v1.z = lerp(v1.z, cam.f.z, .4); } if (tall && !S.face) v1.y -= .10; v2.set(v1.x + Math.sin(a) * d, me.p.y + lerp(S.h[0], S.h[1], e), v1.z + Math.cos(a) * d); const g = height(v2.x, v2.z) + .55; if (v2.y < g) v2.y = g;
   const k = smooth(0, 1, cam.film); q1.copy(camera.quaternion); camera.position.lerp(v2, k); v3.copy(camera.position); camera.position.copy(v2); camera.lookAt(v1); camera.quaternion.slerp(q1, 1 - k); camera.position.copy(v3);
 }
+let show_ = 0; function opening(dt, tall) {                           // the night garden's own camera, until she walks or it is over
+  const on = N.on && !N.free && N.t < SHOW.free; show_ = on ? 1 : Math.max(0, show_ - dt / 1.6); document.body.classList.toggle('show', on); document.body.classList.toggle('hush', on && N.t < SHOW.gather); document.body.classList.toggle('night', N.on); if (show_ <= 0 || !N.on) return;
+  N.film(v2, v1, tall, camera.fov, camera.aspect); const k = smooth(0, 1, show_); q1.copy(camera.quaternion); v3.copy(camera.position).lerp(v2, k); camera.position.copy(v2); camera.lookAt(v1); camera.quaternion.slerp(q1, 1 - k); camera.position.copy(v3);
+}
+function feather(i) { plumes++; me.reach = .7; me.joy = 2; pluck(7, .12); pluck(10, .09, .12); tell(); B.wear(); if (plumes === 1) say('A peacock left you a feather.', 4); return true; }
 function moments(dt, sm, vo) {
   G.who.updateMatrixWorld(true); const F = toys.fx, H = G.bones.head;
   if (me.smell && toys.hold) {                                        // from the grass, to her nose, to her hair
@@ -229,11 +227,17 @@ function moments(dt, sm, vo) {
   for (const [b, on] of [['dance', me.dance], ['sing', me.sing], ['smell', !!me.smell]]) if ($(b).classList.contains('on') !== on) { $(b).classList.toggle('on', on); $(b).setAttribute('aria-pressed', on); }
 }
 function step(dt) {
-  t += dt; hour += clamp(hourTo - hour, -dt * .16, dt * .16); U.uT.value = t; W.hour(hour); if (hour > 1.35 && !saidNight && playing) { saidNight = true; say(WORDS.night, 6); }
+  t += dt; U.uT.value = t;
+  if (dip) { dip.t += dt; if (dip.t > .5 && !dip.done) { dip.done = true; turn(); } dark = dip.t < .5 ? smooth(0, .45, dip.t) : 1 - smooth(.6, 1.5, dip.t); if (dip.t > 1.5) dip = null; }
+  W.hour(hour); if (N.on) { W.fill.intensity = 3.5; W.fill.color.setRGB(1, .90, .86); }
+  if (N.on) {                                                         // the show keeps step with the song
+    N.t += dt; if (!song.paused && N.t < 200) { const d = song.currentTime - N.t; if (Math.abs(d) < 3) N.t += clamp(d * .12, -dt * .9, .2); }
+    if (told < STORY.length && N.t > STORY[told][0]) { const q = STORY[told++]; if (N.t < q[0] + 1) say(q[2], q[1], told > 2); } if (!saidNight && N.t > SHOW.free + 1.5) { saidNight = true; say(WORDS.night, 6); }
+  }
   /* walking */
-  let ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + stick.dx, iz = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + stick.dy, il = Math.min(1, Math.hypot(ix, iz)); if (il < .12) il = 0; const run = keys.shift || (stick.id !== null && il > .86);
+  let ix = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0) + stick.dx, iz = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0) + stick.dy, il = Math.min(1, Math.hypot(ix, iz)); if (il < .12) il = 0; if (N.on && il) { if (N.t < SHOW.gather) il = 0; else N.free = true; } const run = keys.shift || (stick.id !== null && il > .86);
   if (me.mode === 'swing' && il > .5 && t - swing.since > .8) leave(); if (il) me.touched = t; let auto = 0, aim = 0;
-  if (playing && !il && me.mode === 'walk' && t - me.touched > 13 && (me.auto || (!me.dance && !me.sing)) && look.id === null && portraitAt < t - 16) { const w = wander(dt); if (w) { auto = w.go; aim = w.yaw; il = auto; } } const sm = me.smell ? (t - me.smell.at) / 6.2 : 0; if (me.smell) { if (il && sm > .30 && !auto) { wear(toys.hold); toys.hold = null; me.smell = null; } else il = 0; } if (me.lift > .6 || me.wave > .5 && auto) il = 0; if (il && me.dance) me.dance = false;
+  if (playing && !il && me.mode === 'walk' && t - me.touched > 13 && (me.auto || (!me.dance && !me.sing)) && look.id === null && (!N.on || N.t > 62)) { const w = wander(dt); if (w) { auto = w.go; aim = w.yaw; il = auto; } } const sm = me.smell ? (t - me.smell.at) / 6.2 : 0; if (me.smell) { if (il && sm > .30 && !auto) { wear(toys.hold); toys.hold = null; me.smell = null; } else il = 0; } if (me.lift > .6 || me.wave > .5 && auto) il = 0; if (il && me.dance) me.dance = false;
   const want = il ? (run || auto > 1 ? 3.1 : .70 + .85 * il) : 0; let sp = Math.hypot(me.v.x, me.v.z);
   if (me.mode === 'walk') {
     if (il) { const a = auto ? aim : Math.atan2(ix, iz) + (cam.now ?? cam.yaw), d = Math.atan2(Math.sin(a - me.yaw), Math.cos(a - me.yaw)), r = d * (1 - Math.exp(-dt * (auto ? 3 : 9))); me.yaw += r; me.turn = lerp(me.turn, r / Math.max(dt, .001), .2); } else me.turn *= .85;
@@ -242,14 +246,15 @@ function step(dt) {
     { const dx = me.p.x - SPOT.pond[0], dz = me.p.z - SPOT.pond[1], l = Math.hypot(dx, dz), m = SPOT.pondR + .35; if (l < m) { me.p.x = SPOT.pond[0] + dx / l * m; me.p.z = SPOT.pond[1] + dz / l * m; } const r = Math.hypot(me.p.x, me.p.z); if (r > SPOT.edge) { me.p.x *= SPOT.edge / r; me.p.z *= SPOT.edge / r; } }
     const g = height(me.p.x, me.p.z); if (me.air) { me.vy -= 10.5 * dt; me.p.y += me.vy * dt; if (me.p.y <= g) { me.p.y = g; me.air = false; me.vy = 0; } } else me.p.y = g;
   } else sp = 0;
-  me.wave = Math.max(0, me.wave - dt); me.idle = il || me.air || me.dance || me.sing || me.smell || me.mode !== 'walk' || me.lift > 0 ? 0 : me.idle + dt; me.reach = Math.max(0, me.reach - dt); me.lift = Math.max(0, me.lift - dt); me.joy = Math.max(0, me.joy - dt);
+  me.wave = Math.max(0, me.wave - dt); const wow = N.on && N.t > SHOW.lift - .1 && N.t < 12.9 && !me.sing && !me.dance && !me.smell; if (N.on && N.t > SHOW.lift && N.t < SHOW.free) me.joy = 1; me.idle = il || me.air || (N.on && N.t < SHOW.free) || me.dance || me.sing || me.smell || me.mode !== 'walk' || me.lift > 0 ? 0 : me.idle + dt; me.reach = Math.max(0, me.reach - dt); me.lift = Math.max(0, me.lift - dt); me.joy = Math.max(0, me.joy - dt);
   /* the swing */
   const s = toys.swing; s.v += (-9.8 / s.len * Math.sin(s.a) - .10 * s.v) * dt; s.a = clamp(s.a + s.v * dt, -.85, .85); s.g.rotation.x = -s.a;
   if (me.mode === 'swing') { s.g.updateMatrixWorld(true); v1.set(0, -s.len + .03, .02).applyMatrix4(s.g.matrixWorld); G.who.quaternion.copy(s.g.quaternion); v2.set(0, -.715, -.03).applyQuaternion(G.who.quaternion); G.who.position.copy(v1).add(v2); me.p.set(v1.x, v1.y - .69, v1.z); U.uHer.value.copy(me.p); U.uHer.value.y += .6; }
   else { G.who.position.copy(me.p); G.who.rotation.set(0, me.yaw, 0, 'YXZ'); U.uHer.value.copy(me.p); }
   // she looks where the camera looks when she stands, and up at her portrait
   const cy_ = cam.now ?? cam.yaw, rel = clamp(Math.atan2(Math.sin(cy_ + Math.PI - me.yaw), Math.cos(cy_ + Math.PI - me.yaw)), -.6, .6), facing = Math.abs(Math.atan2(Math.sin(cy_ - me.yaw), Math.cos(cy_ - me.yaw))) < 1.1;
-  const vo = me.sing ? voice() : 0; M.update(t, dt, { smell: me.smell ? clamp(sm, .001, 1) : 0, sing: me.sing, voice: vo, beat: BEAT * (song.paused ? t : song.currentTime), wave: me.wave > .3, speed: sp, turn: me.turn, air: me.air, sit: me.mode === 'swing', dance: me.dance, reach: me.reach > .2, lift: me.lift > .5, swing: me.mode === 'swing' ? -s.v * .5 : 0, joy: me.joy > 0 || me.dance || (me.smell && sm > .70) || sp > 2.4 || (me.mode === 'swing' && Math.abs(s.v) > .6), look: me.idle > .8 && !facing ? [rel * .7, clamp(cam.pitch, -.4, .3)] : [0, 0] });
+  const vo = me.sing ? voice() : 0; M.update(t, dt, { smell: me.smell ? clamp(sm, .001, 1) : 0, sing: me.sing, voice: vo, beat: BEAT * (song.paused ? t : song.currentTime), wave: me.wave > .3, speed: sp, turn: me.turn, air: me.air, sit: me.mode === 'swing', dance: me.dance, reach: me.reach > .2, lift: me.lift > .5 || wow, swing: me.mode === 'swing' ? -s.v * .5 : 0, joy: me.joy > 0 || me.dance || (me.smell && sm > .70) || sp > 2.4 || (me.mode === 'swing' && Math.abs(s.v) > .6), look: me.idle > .8 && !facing ? [rel * .7, clamp(cam.pitch, -.4, .3)] : N.on && N.t > SHOW.lift && !il && !me.dance && !me.sing && Math.cos(me.yaw - N.yaw) < -.5 ? [0, -.34] : [0, 0] });
+  B.update(t, dt, me.p, stage()); N.update(dt, me.p, sp, beatNow(), innerHeight * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)));
   toys.ring.tick(dt); if (me.dance && me.mode === 'walk') bells(); toys.fall.uDance.value += ((me.dance ? 1 : 0) - toys.fall.uDance.value) * (1 - Math.exp(-dt * 3));
   moments(dt, sm, vo);
   /* glowing flowers */
@@ -277,21 +282,21 @@ function step(dt) {
   if (cam.tp !== null && cam.tp !== undefined) { cam.pitch += (cam.tp - cam.pitch) * (1 - Math.exp(-dt * 1.4)); if (t > cam.tpT) cam.tp = null; }
   if (il && me.mode === 'walk' && t - cam.held > .7 && look.id === null) { const d = Math.atan2(Math.sin(me.yaw + Math.PI - cam.yaw), Math.cos(me.yaw + Math.PI - cam.yaw)); if (Math.abs(d) < 2.5) cam.yaw += d * (1 - Math.exp(-dt * (auto ? .8 : 1.35) * clamp(sp / 2, .45, 1.2))); }
   if (cam.show && (t > cam.show.till || (il && !auto))) cam.show = null; if (cam.show) cam.last = cam.show; cam.k += ((cam.show ? 1 : 0) - cam.k) * (1 - Math.exp(-dt * 2.2)); if (cam.k < .004) cam.k = 0; const S = cam.last, ck = S ? cam.k * cam.k * (3 - 2 * cam.k) : 0, yaw_ = S ? cam.yaw + Math.atan2(Math.sin(S.yaw - cam.yaw), Math.cos(S.yaw - cam.yaw)) * ck : cam.yaw, pit_ = S ? lerp(cam.pitch, S.pitch, ck) : cam.pitch; cam.now = yaw_;
-  const tall = camera.aspect < 1, dist = lerp(cam.dist, S ? S.dist : cam.dist, ck) * (tall ? 1.18 : 1) * (me.mode === 'swing' ? 1.1 : 1), cp = Math.cos(pit_); v1.copy(me.p); v1.y += me.mode === 'swing' ? 1.02 : 1.20 + .04 * ck; if (!cam.ready) cam.at.copy(v1); cam.at.x = lerp(cam.at.x, v1.x, 1 - Math.exp(-dt * 14)); cam.at.z = lerp(cam.at.z, v1.z, 1 - Math.exp(-dt * 14)); cam.at.y = lerp(cam.at.y, v1.y, 1 - Math.exp(-dt * 7));
+  const tall = camera.aspect < 1, bed = N.on ? smooth(15, 9, Math.hypot(me.p.x - U.uBed.value.x, me.p.z - U.uBed.value.y)) * smooth(1.3, .6, Math.abs(Math.atan2(Math.sin(yaw_ - N.yaw), Math.cos(yaw_ - N.yaw)))) * (1 - ck) : 0, dist = lerp(lerp(cam.dist, S ? S.dist : cam.dist, ck), Math.max(cam.dist, tall ? 7.4 : 8.6), bed) * (tall ? 1.18 : 1) * (me.mode === 'swing' ? 1.1 : 1), cp = Math.cos(pit_); v1.copy(me.p); v1.y += me.mode === 'swing' ? 1.02 : 1.20 + .04 * ck; if (!cam.ready) cam.at.copy(v1); cam.at.x = lerp(cam.at.x, v1.x, 1 - Math.exp(-dt * 14)); cam.at.z = lerp(cam.at.z, v1.z, 1 - Math.exp(-dt * 14)); cam.at.y = lerp(cam.at.y, v1.y, 1 - Math.exp(-dt * 7));
   v2.set(Math.sin(yaw_) * cp, Math.sin(pit_), Math.cos(yaw_) * cp); let dd = dist; for (let k = 0; k < 6; k++) { v3.copy(cam.at).addScaledVector(v2, dd); if (v3.y > height(v3.x, v3.z) + .32) break; if (pit_ < .02) break; dd *= .86; } cam.pos.copy(cam.at).addScaledVector(v2, dd); const g = height(cam.pos.x, cam.pos.z) + .32, low = g - cam.pos.y; if (low > 0) cam.pos.y = g; cam.ready = true;
   if (!playing) { if (t % 9 > 1.2 && t % 9 < 1.3) { me.wave = 2.4; me.joy = 3; } const a = .55 * Math.sin(t * .12) + .35, r = tall ? 3.9 : 3.5; cam.pos.set(me.p.x + Math.sin(me.yaw + a) * r, me.p.y + 1.15, me.p.z + Math.cos(me.yaw + a) * r); camera.position.copy(cam.pos); v1.set(me.p.x, me.p.y + (tall ? .60 : .66), me.p.z); camera.lookAt(v1); }
-  else { const k = smooth(0, 1.6, t - begun); camera.position.copy(k < 1 ? v3.copy(cam.from).lerp(cam.pos, k) : cam.pos); v1.copy(cam.at).addScaledVector(v2, -6); v1.y += low > 0 ? low * 1.6 : 0; if (k < 1) v1.lerp(v3.set(me.p.x, me.p.y + .9, me.p.z), 1 - k); camera.lookAt(v1); }
-  film(dt, tall); camera.updateMatrixWorld(); W.fill.target.position.copy(me.p).setY(me.p.y + 1); W.fill.position.copy(camera.position).setY(camera.position.y + 1.5); if (((t * 6) | 0) !== last6) { last6 = (t * 6) | 0; nearby(); }
+  else { const k = smooth(0, 1.6, t - begun); camera.position.copy(k < 1 ? v3.copy(cam.from).lerp(cam.pos, k) : cam.pos); v1.copy(cam.at).addScaledVector(v2, -6); v1.y += (low > 0 ? low * 1.6 : 0) + bed * ((tall ? 2.2 : 2.5) + .16 * clamp(-N.into(me.p.x, me.p.z)[1], 0, 7)); if (k < 1) v1.lerp(v3.set(me.p.x, me.p.y + .9, me.p.z), 1 - k); camera.lookAt(v1); }
+  film(dt, tall); opening(dt, tall); camera.updateMatrixWorld(); W.fill.target.position.copy(me.p).setY(me.p.y + 1); W.fill.position.copy(camera.position).setY(camera.position.y + 1.5); if (((t * 6) | 0) !== last6) { last6 = (t * 6) | 0; nearby(); }
 }
 let begun = 0, last6 = -1;
 
 /* ---- Picture ---- */
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .30, .7, .85); composer.addPass(bloom);
 const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uSeed: { value: 0 }, uFade: { value: 0 } }, vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float uSeed,uFade;varying vec2 v;void main(){vec3 c=texture2D(tDiffuse,v).rgb;vec3 h=max(c-.70,0.);c=min(c,.70)+h/(1.+h/.32);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.06);vec2 q=v-.5;c*=1.-.34*smoothstep(.40,.90,length(q));c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));c+=(fract(sin(dot(gl_FragCoord.xy+uSeed,vec2(12.9898,78.233)))*43758.5)-.5)*.014;gl_FragColor=vec4(mix(vec3(.13,.19,.31),c,uFade),1.);}` }); composer.addPass(grade);
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float uSeed,uFade;varying vec2 v;void main(){vec3 c=texture2D(tDiffuse,v).rgb;vec3 h=max(c-.70,0.);c=min(c,.70)+h/(1.+h/.32);float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.06);vec2 q=v-.5;c*=1.-.34*smoothstep(.40,.90,length(q));c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));c+=(fract(sin(dot(gl_FragCoord.xy+uSeed,vec2(12.9898,78.233)))*43758.5)-.5)*.014;gl_FragColor=vec4(mix(vec3(.027,.039,.141),c,uFade),1.);}` }); composer.addPass(grade);
 const sharp = Math.min(devicePixelRatio || 1, small ? 2 : 1.6), least = Math.min(sharp, small ? 1.1 : .8); let dpr = Math.min(sharp, small ? 1.6 : 1.4), fade = 0;
 function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h); bloom.setSize(w * dpr / 2, h * dpr / 2); camera.aspect = w / h; camera.fov = w < h ? 62 : 50; camera.updateProjectionMatrix(); if (U.uPx) U.uPx.value = h * dpr / 900; }
-function draw() { grade.uniforms.uSeed.value = (t * 60 % 97) | 0; grade.uniforms.uFade.value = fade; bloom.strength = lerp(.26, .42, clamp(hour / 2, 0, 1)); bloom.threshold = lerp(.92, .72, clamp(hour / 2, 0, 1)); composer.render(); }
+function draw() { grade.uniforms.uSeed.value = (t * 60 % 97) | 0; grade.uniforms.uFade.value = fade * (1 - dark); { const q = N.on ? smooth(SHOW.gather, SHOW.gather + 3, N.t) : 0; bloom.strength = hour > 1 ? lerp(.38, .24, q) : .26; bloom.threshold = hour > 1 ? lerp(.74, .80, q) : .92; } composer.render(); }
 let last = 0, slow = 0, fast = 0, count = 0;
 function frame(now) {
   requestAnimationFrame(frame); if (!ready || document.hidden) { last = now; return; } const raw = now - last, dt = Math.min(.05, raw / 1000 || .016); last = now; fade = Math.min(1, fade + dt); step(dt); draw();
@@ -304,16 +309,16 @@ const song = $('song'), sound = on => { song.muted = !on; $('sound').textContent
 $('sound').onclick = () => sound(song.muted);
 $('enter').onclick = () => {
   playing = true; begun = t; cam.from = camera.position.clone(); cam.yaw = 0; me.yaw = Math.PI; me.joy = 2; $('gate').classList.add('gone'); $('gate').inert = true; document.body.classList.add('play'); try { AC = new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {}
-  song.volume = .62; me.touched = t; me.wave = 0; song.play().catch(() => sound(false)); tell(); say(matchMedia('(pointer:coarse)').matches ? WORDS.touch : WORDS.keys, 6); setTimeout(() => { if (!picked) say(WORDS.find, 6); }, 7500);
+  song.volume = .62; me.touched = t; me.wave = 0; song.play().catch(() => sound(false)); tell(); say(matchMedia('(pointer:coarse)').matches ? WORDS.touch : WORDS.keys, 6); setTimeout(() => { if (!picked && !N.on && !dip) say(WORDS.find, 6); }, 7500);
 };
 document.addEventListener('visibilitychange', () => { if (!playing) return; if (document.hidden) song.pause(); else song.play().catch(() => {}); });
 (async () => {
   try {
-    const [data, body, face, leaves, wing, petals, flowers, moves] = await Promise.all([Promise.all([load('gayu-1.txt'), load('gayu-2.txt')]).then(q => Promise.all(q.map(b => b.text()))).then(q => q.join('')), texture('gayu.webp'), texture('gayu-face.webp'), texture('leaves.webp'), texture('wing.png', false), load('petals.json').then(b => b.text()), texture(FL), load('moves.json').then(b => b.text()), load('voice.json').then(b => b.text()).then(x => { x = JSON.parse(x); voices = { fps: x.fps, v: bytes(x.v) }; })]);
-    W = makeWorld({ scene, small, U, maps: { flowers, leaves }, renderer }); G = makeGayu(JSON.parse(data), body, face); M = mover(G, JSON.parse(moves)); scene.add(G.who); makeToys({ flowers, wing }, JSON.parse(petals)); me.p.y = height(me.p.x, me.p.z); me.yaw = .25;
-    resize(); let w; addEventListener('resize', () => { resize(); clearTimeout(w); w = setTimeout(resize, 350); }); toys.skyMesh.visible = true; W.hour(0); renderer.compile(scene, camera); toys.skyMesh.visible = false;
+    const [data, body, face, leaves, wing, petals, flowers, moves, figures, bj, eyes, plume] = await Promise.all([Promise.all([load('gayu-1.txt'), load('gayu-2.txt')]).then(q => Promise.all(q.map(b => b.text()))).then(q => q.join('')), texture('gayu.webp'), texture('gayu-face.webp'), texture('leaves.webp'), texture('wing.png', false), load('petals.json').then(b => b.text()), texture(FL), load('moves.json').then(b => b.text()), load('figures.json').then(b => b.text()), load('beats.json').then(b => b.text()), texture('eyes.png', false), texture('feather.webp'), load('voice.json').then(b => b.text()).then(x => { x = JSON.parse(x); voices = { fps: x.fps, v: bytes(x.v) }; })]);
+    W = makeWorld({ scene, small, U, maps: { flowers, leaves }, renderer }); G = makeGayu(JSON.parse(data), body, face); M = mover(G, JSON.parse(moves)); scene.add(G.who); makeToys({ flowers, wing }); beats = JSON.parse(bj); beats.env = bytes(beats.env); eyes.generateMipmaps = false; eyes.minFilter = THREE.LinearFilter; N = makeNight({ scene, small, calm, maps: { flowers, wing, eyes }, petalData: JSON.parse(petals), figures: JSON.parse(figures), U }); B = makeBirds({ scene, W, U, map: plume, small, G, onFeather: i => playing && feather(i) }); me.p.y = height(me.p.x, me.p.z); me.yaw = .25;
+    resize(); let w; addEventListener('resize', () => { resize(); clearTimeout(w); w = setTimeout(resize, 350); }); N.group.visible = true; W.hour(0); renderer.compile(scene, camera); N.group.visible = false;
     ready = true; $('enter').disabled = false; $('enter').textContent = 'Walk into the field'; requestAnimationFrame(frame);
   } catch (e) { console.error(e); $('enter').textContent = 'The field did not load. Refresh the page.'; }
 })();
 // for looking at any moment
-window.field = { sing, smell, dance, greet, wander, get voices() { return voices; }, renderer, scene, camera, composer, THREE, me, cam, toys, U, get W() { return W; }, get G() { return G; }, pick, sit, light, bloomSky, setHour, keys, get hour() { return hour; }, set hour(h) { hour = hourTo = h; }, run(sec, dt = 1 / 30) { ready = false; fade = 1; for (let i = 0; i < sec / dt; i++) step(dt); draw(); }, draw, info: () => renderer.info.render, get t() { return t; } };
+window.field = { sing, smell, dance, greet, wander, get voices() { return voices; }, renderer, scene, camera, composer, THREE, me, cam, toys, U, get W() { return W; }, get G() { return G; }, pick, sit, light, bloomSky, setHour, keys, get hour() { return hour; }, get N() { return N; }, get B() { return B; }, set hour(h) { hour = hourTo = h; }, run(sec, dt = 1 / 30) { ready = false; fade = 1; for (let i = 0; i < sec / dt; i++) step(dt); draw(); }, draw, info: () => renderer.info.render, get t() { return t; } };
