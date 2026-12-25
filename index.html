@@ -27,10 +27,26 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .hud{opacity:0;pointer-events:none;transition:opacity .6s}
 .play .hud{opacity:1}.play .hud button{pointer-events:auto}
 #top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-#count{margin:0;white-space:nowrap;padding:9px 15px;border-radius:99px;background:var(--glass);font-variant-numeric:tabular-nums;line-height:1.25}
+#count{margin:0;white-space:nowrap;padding:9px 15px;border-radius:99px;background:var(--glass);font-variant-numeric:lining-nums tabular-nums;line-height:1.25}
 #count span{display:block;font-size:15px}
 #top div{display:flex;gap:6px}
 #top button{white-space:nowrap;background:var(--glass);border-radius:99px;padding:9px 15px;min-height:44px;font-size:15px}
+#top #left{flex-direction:column;align-items:flex-start;gap:7px}
+#top #bag{display:flex;align-items:center;gap:7px;padding:8px 15px 8px 12px}
+#bag svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#bag b{font-weight:400;min-width:22px;padding:1px 7px;border-radius:99px;background:var(--gold);color:var(--ink);line-height:1.35;text-align:center;font-variant-numeric:lining-nums tabular-nums}#bag b:empty{display:none}
+#basket{position:fixed;z-index:4;left:0;right:0;bottom:0;height:47%;display:flex;flex-direction:column;background:#132019f0;border-radius:22px 22px 0 0;padding:14px 16px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -1.5px 0 #ffc45a88,0 -10px 40px #0008;outline:0;touch-action:pan-y;animation:rise .35s cubic-bezier(.2,.7,.2,1)}
+#basket[hidden]{display:none}@keyframes rise{from{transform:translateY(100%)}}
+#basket header{display:flex;align-items:center;gap:8px;padding-bottom:8px}#basket h2{font:600 30px/1.1 "Dancing Script",cursive;margin:0 auto 0 4px;white-space:nowrap}
+#basket button{border-radius:99px;min-height:44px;padding:8px 15px;font-size:15px;background:none;box-shadow:inset 0 0 0 1.5px #fff6e455;white-space:nowrap}
+#basket #shut,#basket .wear{background:var(--green);box-shadow:inset 0 0 0 1.5px #ffc45a99}#basket button:hover:not(:disabled){background:#128055}#basket button:disabled{opacity:.32;cursor:default}
+#basket>p{margin:2px 4px 8px;line-height:1.4}
+#basket ul{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;overscroll-behavior:contain;touch-action:pan-y}
+#basket li{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #fff6e41f}
+#basket li i{flex:none;width:52px;height:52px;border-radius:50%}#basket li span{flex:1;line-height:1.25}#basket li b{display:block;font-weight:400;font-size:17px}#basket small{font-size:14px;color:#e9dcc0;font-variant-numeric:lining-nums}
+.bagged #acts,.play.bagged #stick,.play.bagged #near,.play.bagged #say{opacity:0;pointer-events:none}.bagged #acts button{pointer-events:none}
+@media (min-aspect-ratio:1/1){#basket{left:auto;top:0;height:auto;width:min(400px,46vw);border-radius:22px 0 0 22px;padding-right:calc(16px + env(safe-area-inset-right));box-shadow:-1.5px 0 0 #ffc45a88,-10px 0 40px #0008}@keyframes rise{from{transform:translateX(100%)}}}
+@media (max-width:360px){#basket button{padding:8px 11px;font-size:14px}#basket li i{width:42px;height:42px}}
 #top button:hover,#acts button:hover{background:#0f6b45d9}
 #acts{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #acts button{background:var(--glass);border-radius:50%;width:78px;height:78px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;line-height:1.1;box-shadow:inset 0 0 0 1.5px #fff6e466;touch-action:none}
@@ -62,9 +78,14 @@ body::before{top:0;transform-origin:top}body::after{bottom:0;transform-origin:bo
 <body>
 <canvas id="view" role="img" aria-label="A 3D flower field at sunset with Gayathri in a green silk saree"></canvas>
 <div id="stick"><i></i></div>
-<div class="hud" id="top"><p id="count" aria-live="polite"></p><div><button id="hour">Night</button><button id="sound" aria-pressed="true">Sound on</button></div></div>
+<div class="hud" id="top"><div id="left"><p id="count" aria-live="polite"></p><button id="bag" aria-expanded="false" aria-controls="basket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 10.500h17l-1.700 8.200a2 2 0 0 1-2 1.600H7.200a2 2 0 0 1-2-1.600zM6 10.500C6.500 5.500 9 3.500 12 3.500s5.500 2 6 7M9.500 13.500v4M14.500 13.500v4"/></svg><span>Basket</span><b></b></button></div><div><button id="hour">Night</button><button id="sound" aria-pressed="true">Sound on</button></div></div>
 <p id="say" aria-live="polite"></p>
 <div class="hud"><button id="near" hidden></button><div id="acts"><button id="smell" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c-3-4.6 3-4.600 0 0M14.100 8.400c5-2.400 3.200 3.400 0 1.200M13.300 10.900c1 5.300-3.600 5.300-2.600 0M9.900 8.400c-5-2.400-3.200 3.400 0 1.200M12 15v7M12 19.500c2.400 0 3.600-1.200 3.900-2.600"/></svg>Smell</button><button id="sing" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2.200V16"/><circle cx="6.600" cy="18" r="2.500"/><circle cx="16.600" cy="16" r="2.500"/></svg>Sing</button><button id="dance" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M5 5.500c1.500 3 4 4 7 4s5.500-1 7-4M12 9.500v5M12 14.500l-4.500 3 2 4M12 14.500l4 2.500-1 5"/></svg>Dance</button><button id="jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.500 8.300 12 3.800l4.500 4.500M5 20.500c4-2 10-2 14 0"/></svg><span>Jump</span></button></div></div>
+<section id="basket" role="dialog" aria-label="Her basket" tabindex="-1" hidden>
+  <header><h2>Her basket</h2><button id="bare">Take off all</button><button id="shut">Done</button></header>
+  <p></p>
+  <ul></ul>
+</section>
 <main id="gate">
   <h1>A Field for Gayathri</h1>
   <p>Walk, run, swing and dance. It is all yours.</p>

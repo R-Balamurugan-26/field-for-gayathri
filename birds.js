@@ -60,7 +60,7 @@ export function makeBirds({ scene, W, U, map, small, G, onFeather }) {
     fragmentShader: `uniform sampler2D map;varying vec2 vUv;varying vec3 vW;void main(){vec4 t=texture2D(map,clamp(vUv,.004,.996));float d=length(vW-cameraPosition);float a=clamp((t.a-mix(.40,.18,smoothstep(5.,24.,d)))/max(fwidth(t.a),.0001)+.5,0.,1.);if(a<.02)discard;gl_FragColor=vec4(air(t.rgb*(uAmb*1.4+uSunC*.7+.32+.12*sin(uT*2.2)+.2*uNight),vW),a);}` }));
   /* one for her hair */
   const hm = new THREE.MeshStandardMaterial({ map, alphaTest: .4, side: THREE.DoubleSide, roughness: .5, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .18 }), hq = quad.clone(); { const p = hq.attributes.position, uv = hq.attributes.uv; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setXYZ(i, p.getX(i) * .25, y, -.22 * y * y); uv.setY(i, 1 - y); } hq.computeVertexNormals(); }
-  const worn = []; function wear() { if (worn.length > 2) return; const m = new THREE.Mesh(hq, hm), i = worn.length; m.scale.setScalar([.36, .33, .31][i]); m.position.set([-.085, -.100, -.055][i], [.205, .165, .235][i], -.055); m.rotation.set(-.22, [-.25, -.35, -.1][i], [.52, .92, .20][i]); G.bones.head.add(m); worn.push(m); }
+  const worn = []; function wear(n) { while (worn.length > n) G.bones.head.remove(worn.pop()); while (worn.length < n) one(); } function one() { const m = new THREE.Mesh(hq, hm), i = worn.length; m.scale.setScalar([.36, .33, .31][i]); m.position.set([-.085, -.100, -.055][i], [.205, .165, .235][i], -.055); m.rotation.set(-.22, [-.25, -.35, -.1][i], [.52, .92, .20][i]); G.bones.head.add(m); worn.push(m); }
 
   return {
     list, lost, wear, worn,
