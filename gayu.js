@@ -63,6 +63,7 @@ export function makeGayu(data, bodyMap, faceMap, silkMap, silkLie) {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(bytes(p.si), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(bytes(p.sw), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(p.idx).buffer), 1));
     const m = new THREE.SkinnedMesh(g, mats[p.mat]); m.frustumCulled = false; m.name = p.name; who.add(m); m.bind(skeleton, new THREE.Matrix4());
   }
+  for (const k in mats) mats[k].userData.hers = true; mats.skin.userData.skin = mats.skin2.userData.skin = mats.face.userData.skin = true;
   return { who, bones, mats, face: uFace };
 }
 
@@ -91,7 +92,7 @@ export function mover(G, moves) {
     dir.multiplyScalar(d).add(Sh); B['shin' + n].getWorldPosition(Eb); v.copy(dir).sub(Eb).normalize(); B['thigh' + n].getWorldQuaternion(qp).invert(); v.applyQuaternion(qp); qn.setFromUnitVectors(rest['shin' + n], v); B['shin' + n].quaternion.slerp(qn, w);
   }
   const aim = (n, x, y, z, w) => { if (w < .003) return; B['fore' + n].getWorldQuaternion(qp).invert(); v.set(x, y, z).normalize().applyQuaternion(G.who.getWorldQuaternion(qn)).applyQuaternion(qp); qn.setFromUnitVectors(rest['fore' + n], v); B['hand' + n].quaternion.slerp(qn, w); };
-  const PACE = 1.0, ease = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  const lerp_ = (a, b, x) => a + (b - a) * x, PACE = 1.0, ease = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   let step = 0, open = 0, danceAt = 0, blinkAt = 2, lag = 0, lagV = 0, side = 0, sideV = 0, joy = 0, bend = 0;
   return {
     mix, get phase() { return step * 6.283; },
@@ -136,6 +137,12 @@ export function mover(G, moves) {
       if (pet > .002 && q.pet) mix.pat = q.pet; if (pet > .002) {       // kneeling to stroke the dog
         const u = pet, k = mix.pat, st = s(t * 3.4); for (const n of ['L', 'R']) { pose('thigh' + n, -.95, 0, 0, u); pose('shin' + n, 1.45, 0, 0, u); pose('foot' + n, -.46, 0, 0, u); } B.hips.position.y -= .165 * u; B.hips.position.z -= .05 * u; turnBy('spine', .46 * u, 0, 0); turnBy('chest', .24 * u, -.08 * u, 0); turnBy('head', -.12 * u, 0, .06 * u * s(t * 1.1));
         hold('R', k[0] - .02, k[1] + .035 * Math.max(0, st), k[2] - .04 + .055 * s(t * 3.4 + 1.6), u, .7, .1, -.6); hold('L', .13, .52, .24, u * .9, 1, .2, -.4);
+      }
+      const play = near('play', q.play ? 1 : 0, dt, 6); if (q.play) mix.pl = q.play; if (play > .002) {   // in the pond: scoop and throw, spin, slap the water
+        const { m, u, y } = mix.pl, low = k => { for (const n of ['L', 'R']) { pose('thigh' + n, -.82, (n === 'L' ? .10 : -.10), 0, k); pose('shin' + n, 1.25, 0, 0, k); pose('foot' + n, -.40, 0, 0, k); } B.hips.position.y -= .125 * k; B.hips.position.z -= .05 * k; turnBy('spine', .46 * k, 0, 0); turnBy('chest', .34 * k, 0, 0); turnBy('head', -.42 * k, 0, 0); };
+        if (m === 1) { const o = play * ease(0, .14, u) * (1 - ease(.86, 1, u)), b = s(u * 25); turnBy('spine', -.06 * o, 0, .06 * o * b); turnBy('head', -.22 * o, .12 * o, .06 * o * b); hold('L', .46, 1.02 + .05 * b, .10, o, .5, -1, -.4); hold('R', -.46, 1.02 - .05 * b, .10, o, .5, -1, -.4); pose('handL', 0, 0, .35, o); pose('handR', 0, 0, -.35, o); }
+        else if (m === 2) { const p = u * 5, k = Math.floor(p), f = p - k, d = ease(.05, .42, f) * (1 - ease(.46, .95, f)), o = play * ease(0, .10, u) * (1 - ease(.92, 1, u)); low(o * .78); const h = (n, a) => { const g = n === 'L' ? 1 : -1; hold(n, g * lerp_(.26, .15, a), lerp_(.98, y + .01, a), lerp_(.22, .40, a), o, .9, -.3, -.4); }; h('L', k % 2 ? .12 : d); h('R', k % 2 ? d : .12); }
+        else { const d = ease(0, .20, u) * (1 - ease(.34, .47, u)), a = ease(.35, .47, u) * (1 - ease(.80, 1, u)); low(d * play); turnBy('spine', -.10 * a * play, 0, 0); turnBy('head', -.34 * a * play, .10 * a * s(t * 2), 0); for (const n of ['L', 'R']) { const g = n === 'L' ? 1 : -1; hold(n, g * (.12 + .02 * s(t * 9)), y + .005, .37, d * play, .8, -.2, -.5); hold(n, g * (.27 + .03 * s(t * 5 + g)), 1.50, .16, a * play, 1, -.5, .1); } }
       }
       const lap = near('lap', q.lap ? 1 : 0, dt, 4); if (lap > .002) for (const n of ['L', 'R']) { const k = n === 'L' ? 1 : -1; hold(n, k * .055, .845 + .004 * s(t * 1.6), .215 + (k > 0 ? .02 : 0), lap, k * .8, -.7, -.5); pose('hand' + n, .25, 0, -k * .35, lap); }
       if (arms > .002) { hold('R', -.10, .90, .25, arms, .9, -.7, -.3); hold('L', .11, .84, .24, arms, .9, -.7, -.3); turnBy('chest', -.05 * arms, 0, 0); turnBy('head', .16 * arms * (.6 + .4 * s(t * .5)), .08 * arms * s(t * .6), 0); }

@@ -1,7 +1,7 @@
 /* What the puppy does and says. Change the words freely: each line is [English, Tanglish]. {n} is the puppy's name. */
 import * as THREE from 'three';
 import { makeDog, COATS } from './dog.js';
-import { height, road, far, offRoad, SPOT, clamp, lerp, smooth, rnd } from './world.js';
+import { height, road, far, offRoad, SPOT, clamp, lerp, smooth, rnd, WATER } from './world.js';
 const V = (...a) => new THREE.Vector3(...a), arc = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), KEY = 'field-for-gayathri-puppy', el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const NAMES = ['Kolluku Kutty', 'Bosu Bosu', 'Bruno', 'Laddu', 'Bubu', 'Coco', 'Mithai', 'Simba'];
 const LINES = {
@@ -88,12 +88,13 @@ export function makePup({ scene, W, data, small, $, C }) {              // C: wh
   draw();
 
   /* ---- where it goes ---- */
+  let swim = false, wet = 0, shake = 0; const under = (x, z) => Math.hypot(x - SPOT.pond[0], z - SPOT.pond[1]) < SPOT.pondR + .6 ? Math.max(0, WATER - height(x, z)) : 0;
   function walk(dt, x, z, top, stop) {
     const dx = x - S.p.x, dz = z - S.p.z, d = Math.hypot(dx, dz); rest = d < (rest ? stop + .75 : stop); const want = rest ? 0 : clamp((d - stop * .5) * 2.4, .55, top); if (!rest) { const a = arc(S.yaw, Math.atan2(dx, dz)); S.yaw += a * (1 - Math.exp(-dt * 9)); S.v = lerp(S.v, want * clamp(1.15 - Math.abs(a) * .5, .15, 1), 1 - Math.exp(-dt * 7)); } else S.v = lerp(S.v, 0, 1 - Math.exp(-dt * 11));
-    const was = [S.p.x, S.p.z]; S.p.x += Math.sin(S.yaw) * S.v * dt; S.p.z += Math.cos(S.yaw) * S.v * dt; for (const [sx, sz, r] of W.solids) { const ex = S.p.x - sx, ez = S.p.z - sz, l = Math.hypot(ex, ez), m = r + .22; if (l < m && l > 1e-4) { S.p.x = sx + ex / l * m; S.p.z = sz + ez / l * m; } } { const ex = S.p.x - SPOT.pond[0], ez = S.p.z - SPOT.pond[1], l = Math.hypot(ex, ez), m = SPOT.pondR + .2; if (l < m) { S.p.x = SPOT.pond[0] + ex / l * m; S.p.z = SPOT.pond[1] + ez / l * m; } } C.bounds(S.p, was); return d;
+    const was = [S.p.x, S.p.z]; S.p.x += Math.sin(S.yaw) * S.v * dt; S.p.z += Math.cos(S.yaw) * S.v * dt; for (const [sx, sz, r] of W.solids) { const ex = S.p.x - sx, ez = S.p.z - sz, l = Math.hypot(ex, ez), m = r + .22; if (l < m && l > 1e-4) { S.p.x = sx + ex / l * m; S.p.z = sz + ez / l * m; } } { const ex = S.p.x - SPOT.pond[0], ez = S.p.z - SPOT.pond[1], l = Math.hypot(ex, ez), m = SPOT.pondR + .2; if (l < m && !swim && Math.hypot(was[0] - SPOT.pond[0], was[1] - SPOT.pond[1]) >= m - .02) { S.p.x = SPOT.pond[0] + ex / l * m; S.p.z = SPOT.pond[1] + ez / l * m; } } C.bounds(S.p, was); return d;
   }
   function update(time, dt) {
-    t = time; const H = C.her(), dh = close(S.p.x, S.p.z, H.x, H.z); let top = 4.4, sit = false, look = null, hopy = 0, sniff = false, paws = false, face = null;
+    t = time; const H = C.her(); swim = !!H.wet; const deep = S.where === 'ground' ? under(S.p.x, S.p.z) : 0; if (deep > .06) { wet = 1; shake = 0; } else if (wet && S.where === 'ground' && deep === 0) { wet = 0; shake = 1.3; happy = t + 3; } shake = Math.max(0, shake - dt); const dh = close(S.p.x, S.p.z, H.x, H.z); let top = 4.4, sit = false, look = null, hopy = 0, sniff = false, paws = false, face = null;
     if (S.where === 'basket' && !H.riding) hopDown(true);
     if (S.where === 'ground') {
       if (dh > 34) { const a = H.yaw + Math.PI + rnd(-.6, .6); S.p.set(H.x + Math.sin(a) * 5, 0, H.z + Math.cos(a) * 5); if (S.mode === 'stay') S.mode = 'follow'; }
@@ -110,14 +111,14 @@ export function makePup({ scene, W, data, small, $, C }) {              // C: wh
         const side = H.riding ? 1.25 : .80, fwd = H.riding ? -.3 + clamp(H.speed * .22, 0, 1.3) : H.speed > .3 ? .35 : .25, x = H.x + Math.sin(H.yaw) * fwd - Math.cos(H.yaw) * side, z = H.z + Math.cos(H.yaw) * fwd + Math.sin(H.yaw) * side; walk(dt, x, z, H.riding ? 8.2 : 4.6, H.speed > .3 ? .25 : .55); if (rest) face = Math.atan2(H.x - S.p.x, H.z - S.p.z);
       }
       if (!H.pet && dh < .42 && dh > 1e-3) { const k = .42 / dh; S.p.x = H.x + (S.p.x - H.x) * k; S.p.z = H.z + (S.p.z - H.z) * k; }
-      if (face !== null) S.yaw += clamp(arc(S.yaw, face), -4 * dt, 4 * dt); still = S.v < .08 ? still + dt : 0; if (still > 1.6 && S.mode === 'follow' && !sniff) sit = true; S.p.y = height(S.p.x, S.p.z); const f = .22, sl = Math.atan2(height(S.p.x + Math.sin(S.yaw) * f, S.p.z + Math.cos(S.yaw) * f) - height(S.p.x - Math.sin(S.yaw) * f, S.p.z - Math.cos(S.yaw) * f), f * 2); S.sl = lerp(S.sl || 0, sl, 1 - Math.exp(-dt * 8));
-      g.position.copy(S.p); g.position.y += hopy; g.rotation.set(-S.sl, S.yaw, 0);
+      if (face !== null) S.yaw += clamp(arc(S.yaw, face), -4 * dt, 4 * dt); still = S.v < .08 ? still + dt : 0; if (still > 1.6 && S.mode === 'follow' && !sniff) sit = true; S.p.y = Math.max(height(S.p.x, S.p.z), deep > .15 ? WATER - .165 + .012 * Math.sin(t * 5) : -99); const f = .22, sl = Math.atan2(height(S.p.x + Math.sin(S.yaw) * f, S.p.z + Math.cos(S.yaw) * f) - height(S.p.x - Math.sin(S.yaw) * f, S.p.z - Math.cos(S.yaw) * f), f * 2); S.sl = lerp(S.sl || 0, sl, 1 - Math.exp(-dt * 8));
+      g.position.copy(S.p); g.position.y += hopy; g.rotation.set(deep > .15 ? -.10 : -S.sl, S.yaw, shake > 0 ? Math.sin(t * 40) * .20 * Math.min(1, shake * 2) : deep > .15 ? .04 * Math.sin(t * 4.3) : 0); C.pool(S.p, S.v, deep, shake, dt);
     } else { C.seat(g.position, g.quaternion); S.yaw = H.yaw; S.p.copy(g.position); }
     if (S.hop < 1) { S.hop = Math.min(1, S.hop + dt / .55); const k = smooth(0, 1, S.hop); v1.copy(g.position); q1.copy(g.quaternion); g.position.copy(from).lerp(v1, k); g.position.y += .45 * Math.sin(k * Math.PI); g.quaternion.copy(qf).slerp(q1, k); }
     /* it looks at her, or ahead when it runs */
     if (first || still > .3 || S.where === 'basket') { C.head(v1); v2.copy(g.position).setY(g.position.y + .42); v1.sub(v2); v3.set(0, 0, 1).applyQuaternion(g.quaternion); const y = Math.atan2(v3.x, v3.z), a = arc(y, Math.atan2(v1.x, v1.z)); if (S.where === 'basket') look = t % 9 < 2.6 ? [a > 0 ? 1.1 : -1.1, -.25] : [.35 * Math.sin(t * .7), .02]; else look = Math.abs(a) < 1.5 ? [a, -clamp(Math.atan2(v1.y, Math.hypot(v1.x, v1.z)), -.3, .85)] : [0, 0]; } first = false;
     const talking = t < talkT || S.talking, tilt = !talking && (S.open || t % 11 > 9) ? .30 * Math.sign(Math.sin(t * .4)) : 0;
-    dog.pose(t, dt, { speed: S.where === 'ground' ? S.v : 0, sit: sit || S.where === 'basket', held: S.where === 'basket', paws, pet: H.pet && S.petted, talk: talking, happy: t < happy || (H.dance && sit) || (H.pet && S.petted), look, tilt, sniff, pant: S.v > 2.4 || (still < 5 && gait > 1.2), wind: S.where === 'basket' ? clamp(H.speed / 6, 0, 1) : clamp(S.v / 9, 0, .5) }); gait = S.v > 2.4 ? 2 : Math.max(0, gait - dt * .2);
+    dog.pose(t, dt, { speed: S.where === 'ground' ? (deep > .15 ? Math.max(S.v, .9) : S.v) : 0, sit: (sit && deep < .1 && shake <= 0) || S.where === 'basket', held: S.where === 'basket', paws, pet: H.pet && S.petted, talk: talking, happy: t < happy || (H.dance && sit) || (H.pet && S.petted), look, tilt, sniff, pant: S.v > 2.4 || (still < 5 && gait > 1.2), wind: S.where === 'basket' ? clamp(H.speed / 6, 0, 1) : clamp(S.v / 9, 0, .5) }); gait = S.v > 2.4 ? 2 : Math.max(0, gait - dt * .2);
     const sh = S.where === 'ground' && S.hop >= 1; C.shade.set(sh ? S.p.x : 0, sh ? S.p.y : -99, sh ? S.p.z : -999);
     chat(dt, H, dh); place();
   }
