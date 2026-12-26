@@ -63,7 +63,7 @@ export function makeGayu(data, bodyMap, faceMap, silkMap, silkLie) {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(bytes(p.si), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(bytes(p.sw), 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(p.idx).buffer), 1));
     const m = new THREE.SkinnedMesh(g, mats[p.mat]); m.frustumCulled = false; m.name = p.name; who.add(m); m.bind(skeleton, new THREE.Matrix4());
   }
-  for (const k in mats) mats[k].userData.hers = true; mats.skin.userData.skin = mats.skin2.userData.skin = mats.face.userData.skin = true;
+  for (const k in mats) mats[k].userData.hers = true; mats.skin.userData.skin = mats.skin2.userData.skin = mats.face.userData.skin = true; mats.hair.userData.hair = true;
   return { who, bones, mats, face: uFace };
 }
 
