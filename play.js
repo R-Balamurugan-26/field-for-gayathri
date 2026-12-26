@@ -355,7 +355,7 @@ let tried = false;
 /* ---- Begin ---- */
 const heads = V(), petAt = () => { PUP.dog.bones.head.getWorldPosition(v1); v1.y += .115; G.who.worldToLocal(v1); return [v1.x, v1.y, v1.z]; };
 const nearest = (H, L) => { let b = null, m = 1e9; for (const [x, z] of L) { const d = Math.hypot(x - H.x, z - H.z); if (d < m) { m = d; b = [x, z]; } } return b; };
-const pupWorld = () => ({                                             // what the puppy can see and do
+const pupWorld = () => ({ at: AT,                                             // what the puppy can see and do
   her: () => { const wide = N.on && !N.free; return { x: me.p.x, z: me.p.z, yaw: me.yaw, speed: me.mode === 'ride' ? BK.v : Math.hypot(me.v.x, me.v.z), riding: me.mode === 'ride', pet: !!me.pet, dance: me.dance, busy: me.dance || me.sing || !!me.smell || wide || !!dip || me.lift > 0, stage: me.dance && me.mode === 'walk' ? [me.p.x - Math.cos(cam.dy) * 1.28, me.p.z + Math.sin(cam.dy) * 1.28, cam.dy + .9] : wide ? [me.p.x - Math.cos(me.yaw) * 1.05, me.p.z + Math.sin(me.yaw) * 1.05, me.yaw] : null }; },
   flower: H => nearest(H, toys.glow.at.filter((_, i) => !toys.glow.taken[i])), feather: H => nearest(H, B.lost.filter(q => q.s > .5).map(q => [q.x, q.z])), swing: () => { const g = toys.swing.g; return [g.position.x + Math.sin(g.rotation.y) * 1.3, g.position.z + Math.cos(g.rotation.y) * 1.3]; }, bird: H => Math.min(...B.list.map(b => Math.hypot(b.x - H.x, b.z - H.z))), kinds: () => BLOOMS[Math.floor(rnd(0, 8))], bloom: k => toys.bloom(k),
   give: k => { bag.add(k); pluck(6, .12); pluck(9, .10, .1); if (bag.room()) offer = { label: `Wear the ${NAMES[k].toLowerCase()}`, act: () => bag.wear(k), till: t + 8 }; }, cycle: bring, pet, dance: () => { if (!me.dance) dance(); }, sing: () => { if (!me.sing) sing(); }, hour: h => setHour(h), found: () => picked, playing: () => playing, since: () => t - begun, night: () => hour > 1 && (!N.on || N.free),
@@ -368,7 +368,7 @@ const song = tunes.song, sound = on => { song.muted = !on; $('sound').textConten
 $('sound').onclick = () => sound(song.muted);
 $('enter').onclick = () => {
   playing = true; begun = t; cam.from = camera.position.clone(); cam.yaw = 0; me.yaw = Math.PI; me.joy = 2; $('gate').classList.add('gone'); $('gate').inert = true; document.body.classList.add('play'); try { AC = new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {}
-  song.volume = .62; me.touched = t; me.wave = 0; song.play().catch(() => sound(false)); tell(); say(matchMedia('(pointer:coarse)').matches ? WORDS.touch : WORDS.keys, 6); setTimeout(() => { if (!picked && !N.on && !dip) say(WORDS.find, 6); }, 7500);
+  PUP.wake(); song.volume = .62; me.touched = t; me.wave = 0; song.play().catch(() => sound(false)); tell(); say(matchMedia('(pointer:coarse)').matches ? WORDS.touch : WORDS.keys, 6); setTimeout(() => { if (!picked && !N.on && !dip) say(WORDS.find, 6); }, 7500);
 };
 { const v = window.visualViewport, f = () => document.documentElement.style.setProperty('--kb', Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) + 'px'); if (v) { v.addEventListener('resize', f); v.addEventListener('scroll', f); } }   // the sheet rises above the keyboard
 document.addEventListener('visibilitychange', () => { if (!playing) return; if (document.hidden) song.pause(); else song.play().catch(() => {}); });
