@@ -2,7 +2,7 @@
    become her portrait, the golden mandala, butterflies, her name in jasmine, and the blessing.
    The same garden as flowers-gayu, planted wherever she stands in the field. */
 import * as THREE from 'three';
-import { LAND, SPOT, height, clamp } from './world.js';
+import { LAND, SPOT, height, clamp, far } from './world.js';
 /* ---- The words and the timing. Change these freely. ---- */
 export const STORY = [[0.9, 3.7, 'There is a garden that opens only at night.'], [5.0, 4.2, 'Every flower in it was looking for someone.'], [20.6, 5.2, 'It was you.'], [47, 8, 'Bless you, Gayathri']];
 export const T = { land: 6.6, lift: 9.45, gather: 12.2, halo: 14.4, eyes: 16.9, name: 17.9, end: 21.5, wide: 26, free: 30.5 };
@@ -260,7 +260,7 @@ return Object.assign(S, {
   /* choose clear ground near her, with open sky in front */
   plant(x, z, yaw, solids, tall) {
     let best = 1e9, B = [x, z, yaw];
-    for (const [r, n] of [[0, 1], [4, 6], [9, 10], [15, 12]]) for (let i = 0; i < n; i++) { const a = i / n * 6.283, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, R = Math.hypot(X, Z); if (R > 50) continue; let c0 = r * .12 + Math.max(0, 15 - Math.hypot(X - SPOT.pond[0], Z - SPOT.pond[1])) * 2; for (const [sx, sz] of solids) c0 += Math.max(0, 8 - Math.hypot(sx - X, sz - Z)) * 1.2;
+    for (const [r, n] of [[0, 1], [4, 6], [9, 10], [15, 12], [26, 12], [40, 16], [56, 18]]) for (let i = 0; i < n; i++) { const a = i / n * 6.283, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, R = Math.hypot(X, Z), lk = Math.hypot(X - SPOT.lake[0], Z - SPOT.lake[1]); if (R > 50 && (far(X, Z) > 46 || lk < SPOT.lakeR + 17)) continue; let c0 = r * .12 + Math.max(0, 15 - Math.hypot(X - SPOT.pond[0], Z - SPOT.pond[1])) * 2; for (const [sx, sz] of solids) c0 += Math.max(0, 8 - Math.hypot(sx - X, sz - Z)) * 1.2;
       for (let j = 0; j < 16; j++) { const w = yaw + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * .39; let c = c0 + Math.ceil(j / 2) * .10; for (const [sx, sz, sr] of solids) { const dx = sx - X, dz = sz - Z, along = -(dx * Math.sin(w) + dz * Math.cos(w)), side = Math.abs(dx * Math.cos(w) - dz * Math.sin(w)), big = sr > .8 ? 10 : 4; if (along > -1 && along < 34) c += Math.max(0, big + along * .34 - side) * (along < 16 ? 2.4 : .8); if (along < 0 && along > -11) c += Math.max(0, big - 1 - side) * 1.5; } if (c < best) { best = c; B = [X, Z, w]; } } }
     [x, z, yaw] = B; U.uO.value.set(x, height(x, z), z); U.uR.value.set(Math.cos(yaw), Math.sin(yaw)); S.yaw = yaw; F.uMoon.value.set(tall ? .10 : .50, tall ? .84 : .60, -.80).normalize().applyAxisAngle(a1.set(0, 1, 0), yaw);
     fu.uUp.value.set(0, Math.cos(TILT), Math.sin(TILT)).applyAxisAngle(a1.set(0, 1, 0), yaw); fu.uRt.value.set(Math.cos(yaw), 0, -Math.sin(yaw)); fu.uH.value = tall ? 4.2 : 6.6; for (const [u, k] of [[fu.uMary, -1], [fu.uJesus, 1]]) out(a2.set(k * (tall ? 3.0 : 7.3), tall ? 6.4 : 6.6, -8.6), u.value); return B;

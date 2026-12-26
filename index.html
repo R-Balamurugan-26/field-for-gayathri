@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>A Field for Gayathri</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#23304f">
 <style>
@@ -32,29 +32,42 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #top div{display:flex;gap:6px}
 #top button{white-space:nowrap;background:var(--glass);border-radius:99px;padding:9px 15px;min-height:44px;font-size:15px}
 #top #left{flex-direction:column;align-items:flex-start;gap:7px}
-#top #bag{display:flex;align-items:center;gap:7px;padding:8px 15px 8px 12px}
-#bag svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#top #bag,#top #pup{display:flex;align-items:center;gap:7px;padding:8px 15px 8px 12px}#pup span{max-width:9em;overflow:hidden;text-overflow:ellipsis}
+#top #right{flex-direction:column;align-items:flex-end;gap:7px}
+#bag svg,#pup svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #bag b{font-weight:400;min-width:22px;padding:1px 7px;border-radius:99px;background:var(--gold);color:var(--ink);line-height:1.35;text-align:center;font-variant-numeric:lining-nums tabular-nums}#bag b:empty{display:none}
-#basket{position:fixed;z-index:4;left:0;right:0;bottom:0;height:47%;display:flex;flex-direction:column;background:#132019f0;border-radius:22px 22px 0 0;padding:14px 16px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -1.5px 0 #ffc45a88,0 -10px 40px #0008;outline:0;touch-action:pan-y;animation:rise .35s cubic-bezier(.2,.7,.2,1)}
-#basket[hidden]{display:none}@keyframes rise{from{transform:translateY(100%)}}
-#basket header{display:flex;align-items:center;gap:8px;padding-bottom:8px}#basket h2{font:600 30px/1.1 "Dancing Script",cursive;margin:0 auto 0 4px;white-space:nowrap}
-#basket button{border-radius:99px;min-height:44px;padding:8px 15px;font-size:15px;background:none;box-shadow:inset 0 0 0 1.5px #fff6e455;white-space:nowrap}
-#basket #shut,#basket .wear{background:var(--green);box-shadow:inset 0 0 0 1.5px #ffc45a99}#basket button:hover:not(:disabled){background:#128055}#basket button:disabled{opacity:.32;cursor:default}
-#basket>p{margin:2px 4px 8px;line-height:1.4}
-#basket ul{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;overscroll-behavior:contain;touch-action:pan-y}
-#basket li{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #fff6e41f}
-#basket li i{flex:none;width:52px;height:52px;border-radius:50%}#basket li span{flex:1;line-height:1.25}#basket li b{display:block;font-weight:400;font-size:17px}#basket small{font-size:14px;color:#e9dcc0;font-variant-numeric:lining-nums}
+.sheet{position:fixed;z-index:4;left:0;right:0;bottom:var(--kb,0px);height:47%;display:flex;flex-direction:column;background:#132019f0;border-radius:22px 22px 0 0;padding:14px 16px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -1.5px 0 #ffc45a88,0 -10px 40px #0008;outline:0;touch-action:pan-y;animation:rise .35s cubic-bezier(.2,.7,.2,1)}
+.sheet[hidden]{display:none}@keyframes rise{from{transform:translateY(100%)}}
+.sheet header{display:flex;align-items:center;gap:8px;padding-bottom:8px}.sheet h2{font:600 30px/1.1 "Dancing Script",cursive;margin:0 auto 0 4px;white-space:nowrap}
+.sheet button{border-radius:99px;min-height:44px;padding:8px 15px;font-size:15px;background:none;box-shadow:inset 0 0 0 1.5px #fff6e455;white-space:nowrap}
+.sheet .go,.sheet .wear{background:var(--green);box-shadow:inset 0 0 0 1.5px #ffc45a99}.sheet button:hover:not(:disabled){background:#128055}.sheet button:disabled{opacity:.32;cursor:default}
+.sheet>p{margin:2px 4px 8px;line-height:1.4}
+.sheet ul{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;overscroll-behavior:contain;touch-action:pan-y}
+.sheet li{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #fff6e41f}
+.sheet li i{flex:none;width:52px;height:52px;border-radius:50%}.sheet li span{flex:1;line-height:1.25}.sheet li b{display:block;font-weight:400;font-size:17px}.sheet small{font-size:14px;color:#e9dcc0;font-variant-numeric:lining-nums}
+.sheet button.on{background:var(--green);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.sheet input:not([type=file]){flex:1;font:inherit;font-size:17px;color:var(--ink);background:var(--jasmine);border:0;border-radius:99px;padding:10px 18px;min-height:46px;user-select:text;-webkit-user-select:text;touch-action:auto}.sheet input::placeholder{color:#132019a8}
+.sheet form{display:flex;gap:8px;padding:4px 0 10px}.sheet form[hidden],.chips[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 0 10px}#chips{flex:1}
+#coats button{display:flex;align-items:center;gap:8px;padding-left:9px}#coats i{width:26px;height:26px;border-radius:50%}
+#help a{display:inline-block;color:var(--ink);background:var(--gold);border-radius:99px;padding:8px 15px;margin:6px 6px 0 0;text-decoration:none}
+#add{position:relative;display:flex;align-items:center;border-radius:99px;min-height:44px;padding:8px 16px;font-size:15px;background:var(--green);box-shadow:inset 0 0 0 1.5px #ffc45a99;cursor:pointer;white-space:nowrap;overflow:hidden}#add:hover{background:#128055}#add input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}#add:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+#tunes .tools{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}#tunes li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bubble{position:fixed;left:0;top:0;max-width:min(300px,74vw);background:var(--jasmine);color:var(--ink);border-radius:20px;padding:10px 16px;font-size:17px;line-height:1.35;text-wrap:pretty;box-shadow:0 5px 22px #0006;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;width:max-content}#bubble.on{opacity:1}
+#bubble::after{content:"";position:absolute;left:var(--tip,50%);bottom:-8px;width:18px;height:18px;margin-left:-9px;background:inherit;transform:rotate(45deg);border-radius:0 0 4px 0;z-index:-1}
 .bagged #acts,.play.bagged #stick,.play.bagged #near,.play.bagged #say{opacity:0;pointer-events:none}.bagged #acts button{pointer-events:none}
-@media (min-aspect-ratio:1/1){#basket{left:auto;top:0;height:auto;width:min(400px,46vw);border-radius:22px 0 0 22px;padding-right:calc(16px + env(safe-area-inset-right));box-shadow:-1.5px 0 0 #ffc45a88,-10px 0 40px #0008}@keyframes rise{from{transform:translateX(100%)}}}
-@media (max-width:360px){#basket button{padding:8px 11px;font-size:14px}#basket li i{width:42px;height:42px}}
+@media (min-aspect-ratio:1/1){.sheet{left:auto;top:0;height:auto;width:min(400px,46vw);border-radius:22px 0 0 22px;padding-right:calc(16px + env(safe-area-inset-right));box-shadow:-1.5px 0 0 #ffc45a88,-10px 0 40px #0008}@keyframes rise{from{transform:translateX(100%)}}}
+@media (max-width:360px){.sheet button{padding:8px 11px;font-size:14px}.sheet li i{width:42px;height:42px}}
 #top button:hover,#acts button:hover{background:#0f6b45d9}
 #acts{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #acts button{background:var(--glass);border-radius:50%;width:78px;height:78px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;line-height:1.1;box-shadow:inset 0 0 0 1.5px #fff6e466;touch-action:none}
 #acts svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bell,#jump.rings .up{display:none}#jump.rings .bell{display:inline}
 #acts button:active{transform:scale(.94);background:var(--green)}
 #acts button.on{background:var(--green);box-shadow:inset 0 0 0 1.5px var(--gold)}
-#near{position:fixed;left:50%;bottom:calc(206px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--green);border-radius:99px;padding:13px 26px;min-height:50px;font-size:18px;white-space:nowrap;box-shadow:0 0 0 1.5px var(--gold),0 6px 24px #0006}
-#near[hidden]{display:none}
+#near{position:fixed;left:0;right:0;bottom:calc(206px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;pointer-events:none}
+#near button{background:var(--green);border-radius:99px;padding:12px 20px;min-height:50px;font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 0 0 1.5px var(--gold),0 6px 24px #0006}
+#near[hidden],#near button[hidden]{display:none}
 #say{position:fixed;left:0;right:0;top:calc(78px + env(safe-area-inset-top));margin:0;padding:0 26px;text-align:center;font-size:clamp(19px,5vw,25px);line-height:1.35;text-wrap:balance;text-shadow:0 1px 3px #132019,0 0 20px #132019;opacity:0;transition:opacity .6s;pointer-events:none}
 #say.on{opacity:1}
 #say.big{font:600 clamp(32px,8.6vw,60px)/1.15 "Dancing Script",cursive;top:auto;bottom:24vh}
@@ -65,11 +78,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 body::before,body::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#0b120e;transform:scaleY(0);transition:transform .9s cubic-bezier(.3,0,.1,1);pointer-events:none;z-index:1}
 body::before{top:0;transform-origin:top}body::after{bottom:0;transform-origin:bottom}
 .film::before,.film::after{transform:none}
-.film #top,.film #say,.film #near{opacity:0;pointer-events:none}.film #top button{pointer-events:none}.film #stick{opacity:.35}.film #acts button:not(.on){opacity:.5}.film #acts,.film #stick{z-index:2}
+.film #top,.film #say,.film #near{opacity:0;pointer-events:none}.film #top button,.film #near button,.show #near button,.play.bagged #near button{pointer-events:none}.film #stick{opacity:.35}.film #acts button:not(.on){opacity:.5}.film #acts,.film #stick{z-index:2}
 .show #near{opacity:0;pointer-events:none}.show #top,.show #acts{opacity:.45}.show #stick{opacity:.35}
 .hush #acts,.hush #stick{opacity:0;pointer-events:none}.hush #acts button{pointer-events:none}
 .night #say{top:auto;bottom:calc(264px + env(safe-area-inset-bottom));font-size:clamp(21px,5.4vw,32px)}.night #say.big{font-size:clamp(30px,7.6vw,46px)}.show #say.big{bottom:calc(208px + env(safe-area-inset-bottom))}.hush #say{bottom:11vh}
-@media (min-aspect-ratio:1/1){.night #say{bottom:calc(44px + 11vh);padding:0 210px}.show #say.big{bottom:calc(20px + 8vh)}.hush #say{bottom:11vh}}
+@media (max-aspect-ratio:1/1){#say:not(.big){top:calc(166px + env(safe-area-inset-top))}}
+@media (min-aspect-ratio:1/1){#say{padding:0 190px}.night #say{bottom:calc(44px + 11vh);padding:0 210px}.show #say.big{bottom:calc(20px + 8vh)}.hush #say{bottom:11vh}}
 @media (min-aspect-ratio:1/1) and (pointer:fine){#near{bottom:44px}}
 @media (max-height:480px){#acts button{width:66px;height:66px;font-size:14px}#acts svg{width:22px;height:22px}#stick{top:calc(100% - 86px)}#near{bottom:22px}#say{top:62px}#gate{padding-bottom:18px;gap:6px}#gate h1{font-size:40px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -78,17 +92,33 @@ body::before{top:0;transform-origin:top}body::after{bottom:0;transform-origin:bo
 <body>
 <canvas id="view" role="img" aria-label="A 3D flower field at sunset with Gayathri in a green silk saree"></canvas>
 <div id="stick"><i></i></div>
-<div class="hud" id="top"><div id="left"><p id="count" aria-live="polite"></p><button id="bag" aria-expanded="false" aria-controls="basket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 10.500h17l-1.700 8.200a2 2 0 0 1-2 1.600H7.200a2 2 0 0 1-2-1.600zM6 10.500C6.500 5.500 9 3.500 12 3.500s5.500 2 6 7M9.500 13.500v4M14.500 13.500v4"/></svg><span>Basket</span><b></b></button></div><div><button id="hour">Night</button><button id="sound" aria-pressed="true">Sound on</button></div></div>
+<div class="hud" id="top"><div id="left"><p id="count" aria-live="polite"></p><button id="bag" aria-expanded="false" aria-controls="basket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 10.500h17l-1.700 8.200a2 2 0 0 1-2 1.600H7.200a2 2 0 0 1-2-1.600zM6 10.500C6.500 5.500 9 3.500 12 3.500s5.500 2 6 7M9.500 13.500v4M14.500 13.500v4"/></svg><span>Basket</span><b></b></button><button id="pup" aria-expanded="false" aria-controls="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="4.600" ry="3.900"/><ellipse cx="5.400" cy="11" rx="1.700" ry="2.300"/><ellipse cx="9.600" cy="6.800" rx="1.700" ry="2.400"/><ellipse cx="14.400" cy="6.800" rx="1.700" ry="2.400"/><ellipse cx="18.600" cy="11" rx="1.700" ry="2.300"/></svg><span>Puppy</span></button></div><div id="right"><div><button id="hour">Night</button><button id="sound" aria-pressed="true">Sound on</button></div><button id="songs" aria-expanded="false" aria-controls="tunes">Songs</button></div></div>
+<p id="bubble" aria-live="polite"></p>
 <p id="say" aria-live="polite"></p>
-<div class="hud"><button id="near" hidden></button><div id="acts"><button id="smell" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c-3-4.6 3-4.600 0 0M14.100 8.400c5-2.400 3.200 3.400 0 1.200M13.300 10.900c1 5.300-3.600 5.300-2.600 0M9.900 8.400c-5-2.400-3.200 3.400 0 1.200M12 15v7M12 19.500c2.400 0 3.600-1.200 3.900-2.600"/></svg>Smell</button><button id="sing" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2.200V16"/><circle cx="6.600" cy="18" r="2.500"/><circle cx="16.600" cy="16" r="2.500"/></svg>Sing</button><button id="dance" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M5 5.500c1.500 3 4 4 7 4s5.500-1 7-4M12 9.500v5M12 14.500l-4.500 3 2 4M12 14.500l4 2.500-1 5"/></svg>Dance</button><button id="jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.500 8.300 12 3.800l4.500 4.500M5 20.500c4-2 10-2 14 0"/></svg><span>Jump</span></button></div></div>
-<section id="basket" role="dialog" aria-label="Her basket" tabindex="-1" hidden>
-  <header><h2>Her basket</h2><button id="bare">Take off all</button><button id="shut">Done</button></header>
+<div class="hud"><div id="near" hidden><button></button><button></button></div><div id="acts"><button id="smell" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c-3-4.6 3-4.600 0 0M14.100 8.400c5-2.400 3.200 3.400 0 1.200M13.300 10.900c1 5.300-3.600 5.300-2.600 0M9.900 8.400c-5-2.400-3.200 3.400 0 1.200M12 15v7M12 19.500c2.400 0 3.600-1.200 3.900-2.600"/></svg>Smell</button><button id="sing" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2.200V16"/><circle cx="6.600" cy="18" r="2.500"/><circle cx="16.600" cy="16" r="2.500"/></svg>Sing</button><button id="dance" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M5 5.500c1.500 3 4 4 7 4s5.500-1 7-4M12 9.500v5M12 14.500l-4.500 3 2 4M12 14.500l4 2.500-1 5"/></svg>Dance</button><button id="jump"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="up"><path d="M12 15V4M7.500 8.300 12 3.800l4.500 4.500M5 20.500c4-2 10-2 14 0"/></g><g class="bell"><path d="M4 16.500a8 8 0 0 1 16 0zM3 19.500h18M12 8.500V6M9.500 5h5"/></g></svg><span>Jump</span></button></div></div>
+<section class="sheet" id="basket" role="dialog" aria-label="Her basket" tabindex="-1" hidden>
+  <header><h2>Her basket</h2><button id="bare">Take off all</button><button class="go" id="shut">Done</button></header>
   <p></p>
+  <ul></ul>
+</section>
+<section class="sheet" id="talk" role="dialog" aria-label="Talk to the puppy" tabindex="-1" hidden>
+  <header><h2>Puppy</h2><button id="voice">Voice on</button><button id="rename">Rename</button><button class="go">Done</button></header>
+  <form id="naming"><input maxlength="14" aria-label="Name" placeholder="Type a name" autocomplete="off" enterkeyhint="done"><button class="wear">Save name</button></form>
+  <div class="chips" id="ideas"></div>
+  <div class="chips" id="coats" aria-label="Colour"></div>
+  <form id="ask"><input maxlength="160" aria-label="Say something" autocomplete="off" enterkeyhint="send"><button class="wear">Say it</button></form>
+  <p id="help" hidden></p>
+  <div class="chips" id="chips"></div>
+</section>
+<section class="sheet" id="tunes" role="dialog" aria-label="Songs" tabindex="-1" hidden>
+  <header><h2>Songs</h2><button class="go">Done</button></header>
+  <div class="tools"><label id="add">Add a song<input type="file" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac"></label><button id="next">Repeating one song</button></div>
+  <p hidden></p>
   <ul></ul>
 </section>
 <main id="gate">
   <h1>A Field for Gayathri</h1>
-  <p>Walk, run, swing and dance. It is all yours.</p>
+  <p>Walk, dance, ride to the mountains with a puppy in your basket. It is all yours.</p>
   <button id="enter" disabled>Growing the field…</button>
 </main>
 <audio id="song" src="song.mp3" preload="auto" loop></audio>

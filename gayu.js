@@ -54,6 +54,12 @@ export function mover(G, moves) {
     const ca = clamp((a * a + d * d - f * f) / (2 * a * d), -1, 1), sa = Math.sqrt(1 - ca * ca); Eb.copy(dir).multiplyScalar(ca).addScaledVector(pole, sa); B['clav' + n].getWorldQuaternion(qp).invert(); v.copy(Eb).applyQuaternion(qp); qn.setFromUnitVectors(rest['arm' + n], v); B['arm' + n].quaternion.slerp(qn, w); B['arm' + n].updateWorldMatrix(false, true);
     dir.multiplyScalar(d).add(Sh); B['fore' + n].getWorldPosition(Eb); v.copy(dir).sub(Eb).normalize(); B['arm' + n].getWorldQuaternion(qp).invert(); v.applyQuaternion(qp); qn.setFromUnitVectors(rest['fore' + n], v); B['fore' + n].quaternion.slerp(qn, w);
   }
+  for (const n of ['L', 'R']) { rest['thigh' + n] = B['shin' + n].userData.rest.clone().normalize(); rest['shin' + n] = B['foot' + n].userData.rest.clone().normalize(); len['t' + n] = B['shin' + n].userData.rest.length(); len['s' + n] = B['foot' + n].userData.rest.length(); }
+  function tread(n, x, y, z, w) {                                    // put a foot at a place (her own space), knee forward
+    if (w < .003) return; B.hips.updateWorldMatrix(true, true); T_.set(x, y, z); G.who.localToWorld(T_); B['thigh' + n].getWorldPosition(Sh); const a = len['t' + n], f = len['s' + n]; dir.copy(T_).sub(Sh); const d = clamp(dir.length(), .1, (a + f) * .998); dir.normalize(); pole.set(n === 'L' ? .10 : -.10, .25, 1).applyQuaternion(G.who.getWorldQuaternion(qp)); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
+    const ca = clamp((a * a + d * d - f * f) / (2 * a * d), -1, 1), sa = Math.sqrt(1 - ca * ca); Eb.copy(dir).multiplyScalar(ca).addScaledVector(pole, sa); B.hips.getWorldQuaternion(qp).invert(); v.copy(Eb).applyQuaternion(qp); qn.setFromUnitVectors(rest['thigh' + n], v); B['thigh' + n].quaternion.slerp(qn, w); B['thigh' + n].updateWorldMatrix(false, true);
+    dir.multiplyScalar(d).add(Sh); B['shin' + n].getWorldPosition(Eb); v.copy(dir).sub(Eb).normalize(); B['thigh' + n].getWorldQuaternion(qp).invert(); v.applyQuaternion(qp); qn.setFromUnitVectors(rest['shin' + n], v); B['shin' + n].quaternion.slerp(qn, w);
+  }
   const aim = (n, x, y, z, w) => { if (w < .003) return; B['fore' + n].getWorldQuaternion(qp).invert(); v.set(x, y, z).normalize().applyQuaternion(G.who.getWorldQuaternion(qn)).applyQuaternion(qp); qn.setFromUnitVectors(rest['fore' + n], v); B['hand' + n].quaternion.slerp(qn, w); };
   const PACE = 1.0, ease = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   let step = 0, open = 0, danceAt = 0, blinkAt = 2, lag = 0, lagV = 0, side = 0, sideV = 0, joy = 0, bend = 0;
@@ -92,6 +98,16 @@ export function mover(G, moves) {
       if (down + nose + tuck > .002) { hold('R', -.10, .34 + .02 * s(t * 7), .33, down, .6, .2, -.6); hold('L', .15, .50, .27, down * .9, 1, .2, -.4); G.who.updateMatrixWorld(true); B.head.localToWorld(v.set(-.062, -.062, .150)); G.who.worldToLocal(v); hold('R', v.x, v.y, v.z, nose, .9, -1, .1); pose('handR', -.35, .2, .35, nose); hold('L', .03, .96, .17, nose * .8, .9, -1, -.1); B.head.localToWorld(v.set(-.165, .165, -.02)); G.who.worldToLocal(v); hold('R', v.x, v.y, v.z, tuck, 1, .1, .25); }
       if (sing > .002) { const g = clamp(1 - (q.speed || 0), .25, 1) * sing * (1 - dance), b = (q.beat || t * 1.45) * .5, u = .5 + .5 * s(b), w = .5 + .5 * s(b + 2.2); hold('R', -.05 - .33 * u, 1.02 + .16 * u, .16 + .15 * s(b + .5) * u, g, .8, -1, -.1); hold('L', .05 + .33 * w, 1.00 + .18 * w, .16 + .13 * s(b + 2.8) * w, g, .8, -1, -.1); }
       if (wave > .002) { hold('R', -.33 + .055 * s(t * 9), 1.42, .10, wave, 1, -.7, 0); }
+      const pet = near('pet', q.pet ? 1 : 0, dt, 4), arms = near('arms', q.arms ? 1 : 0, dt, 5), ride = near('ride', q.ride ? 1 : 0, dt, 5);
+      if (ride > .002) {                                                // on the cycle: q.ride holds the bars and pedals in her own space
+        if (q.ride) mix.last = q.ride; const k = mix.last, w = ride; B.hips.position.lerp(r, w); pose('hips', .06, 0, .035 * s(k.crank) * w, w); pose('spine', .12, 0, 0, w); pose('chest', .05, 0, 0, w); pose('neck', -.06, 0, 0, w); pose('head', -.10 + mix.lx * .5, mix.ly * .9 + clamp((q.turn || 0) * .22, -.4, .4), 0, w);
+        for (const n of ['L', 'R']) { const f = k['foot' + n], h = k['hand' + n]; tread(n, f[0], f[1], f[2], w); pose('foot' + n, .10 + f[3], 0, 0, w); if (!(q.wave && n === 'R')) { hold(n, h[0], h[1], h[2], w, .8, -.8, -.5); pose('hand' + n, .30, 0, 0, w); } }
+      }
+      if (pet > .002 && q.pet) mix.pat = q.pet; if (pet > .002) {       // kneeling to stroke the dog
+        const u = pet, k = mix.pat, st = s(t * 3.4); for (const n of ['L', 'R']) { pose('thigh' + n, -.95, 0, 0, u); pose('shin' + n, 1.45, 0, 0, u); pose('foot' + n, -.46, 0, 0, u); } B.hips.position.y -= .165 * u; B.hips.position.z -= .05 * u; turnBy('spine', .46 * u, 0, 0); turnBy('chest', .24 * u, -.08 * u, 0); turnBy('head', -.12 * u, 0, .06 * u * s(t * 1.1));
+        hold('R', k[0] - .02, k[1] + .035 * Math.max(0, st), k[2] - .04 + .055 * s(t * 3.4 + 1.6), u, .7, .1, -.6); hold('L', .13, .52, .24, u * .9, 1, .2, -.4);
+      }
+      if (arms > .002) { hold('R', -.10, .90, .25, arms, .9, -.7, -.3); hold('L', .11, .84, .24, arms, .9, -.7, -.3); turnBy('chest', -.05 * arms, 0, 0); turnBy('head', .16 * arms * (.6 + .4 * s(t * .5)), .08 * arms * s(t * .6), 0); }
       for (const n of ['L', 'R']) {                                     // hands go round her head, never through it
         G.who.updateMatrixWorld(true); B['hand' + n].getWorldPosition(v); B.head.worldToLocal(v); v.y -= .155; v.z -= .0; const R2 = .205, l = v.length(); if (l < R2 && !(sm && n === 'R') && !(sm && nose > .01)) { v.multiplyScalar(R2 / Math.max(l, .02)); v.y += .155; B.head.localToWorld(v); G.who.worldToLocal(v); hold(n, v.x, v.y, v.z, 1, 1, -.4, .3); }
       }
