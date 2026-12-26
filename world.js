@@ -54,9 +54,9 @@ export function makeWorld({ scene, small, U, maps, renderer }) {
 
   /* ---- sky, clouds, hills on the horizon ---- */
   put(new THREE.SphereGeometry(420, 48, 28), material({ side: THREE.BackSide, depthWrite: false,
-    vertexShader: `varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
+    vertexShader: `varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position.z=gl_Position.w*.999999;}`,
     fragmentShader: /* glsl */`varying vec3 d;
-      float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*noise(p);p=p*2.03+17.;a*=.5;}return s;}
+      float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<${small ? 4 : 5};i++){s+=a*noise(p);p=p*2.03+17.;a*=.5;}return s;}
       void main(){vec3 v=normalize(d);vec3 c=dome(v);float y=v.y;
         // the sun, and at night the moon
         float s=dot(v,uSun);c+=vec3(1.,.80,.50)*smoothstep(.99935,.9996,s)*3.*(1.-uNight)*smoothstep(-.03,.0,uSun.y);
@@ -68,7 +68,7 @@ export function makeWorld({ scene, small, U, maps, renderer }) {
           vec3 cl=mix(uHor*.42+uZen*.75,uHor*1.0+uSunC*.42,lit*(.55+.45*pow(max(s,0.),1.5)));c=mix(c,cl,a*.78*(1.-.86*uNight));}
         // three rows of far hills
         vec2 az=normalize(v.xz+.00001);for(int i=0;i<3;i++){float f=float(i);float e=(.075-.018*f)+(.050-.010*f)*(fbm(az*(2.2+1.7*f)+vec2(f*9.+7.,f*3.+5.))-.42)*2.;vec3 hc=mix(uHaze*(.98-.13*f),uZen*.55+uAmb*.10,.18+.20*f);hc+=uSunC*.16*(1.-uNight)*pow(max(s,0.),8.);c=mix(c,hc,smoothstep(e+.0022,e-.0022,y));}
-        gl_FragColor=vec4(c,1.);}` }), -10);
+        gl_FragColor=vec4(c,1.);}` }), .8);
 
   /* ---- ground and mountains ---- */
   {
@@ -96,7 +96,7 @@ export function makeWorld({ scene, small, U, maps, renderer }) {
     const sheet = (x0, x1, z0, z1, s, skip, skirt) => { const nx = Math.round((x1 - x0) / s), nz = Math.round((z1 - z0) / s), p = new Float32Array((nx + 1) * (nz + 1) * 3), ix = []; let o = 0;
       for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz; p[o++] = x; p[o++] = height(x, z) - (skirt && (!i || !j || i === nx || j === nz) ? 9 : 0); p[o++] = z; }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz; if (skip && x > skip[0] && x + s < skip[1] && z > skip[2] && z + s < skip[3]) continue; const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; ix.push(a, c, b, b, c, d); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return put(g, GROUND); };
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return put(g, GROUND, .5); };
     const near = [-136, 168, -136, 344]; W.ground = [sheet(...near, small ? 2.6 : 2, null, true), sheet(-740, 800, -720, 980, small ? 13 : 8.5, near)];
   }
 
