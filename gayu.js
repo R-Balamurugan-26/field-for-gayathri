@@ -3,7 +3,37 @@
    sitting, reaching, lifting and jumping are poses blended on top. */
 import * as THREE from 'three';
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), i16 = s => new Int16Array(bytes(s).buffer);
-export function makeGayu(data, bodyMap, faceMap) {
+/* silk: green thread one way and gold the other, so it changes as she turns; the zari shines like metal */
+function silkMat(map, lie, two) {
+  const m = new THREE.MeshStandardMaterial({ map, roughness: .60, metalness: 0, side: two ? THREE.DoubleSide : THREE.FrontSide });
+  m.onBeforeCompile = s => {
+    s.uniforms.tLie = { value: lie };
+    s.fragmentShader = 'uniform sampler2D tLie;\n' + s.fragmentShader
+      .replace('#include <normal_fragment_maps>', `
+      vec3 lie=texture2D(tLie,vMapUv).rgb;float zr=clamp((lie.b-.28)/.72,0.,1.),sk=smoothstep(.06,.20,lie.b);vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition);vec2 uX=dFdx(vMapUv),uY=dFdy(vMapUv);
+      vec3 n0=normalize(vNormal)*faceDirection;float dt=uX.x*uY.y-uX.y*uY.x;vec3 Tu=(pX*uY.y-pY*uX.y)*sign(dt),Tv=(pY*uX.x-pX*uY.x)*sign(dt);Tu-=n0*dot(n0,Tu);Tv-=n0*dot(n0,Tv);Tu/=max(length(Tu),1e-9);Tv/=max(length(Tv),1e-9);
+      vec2 sl=(lie.rg*255.-128.)/127.*1.6;normal=normalize(n0-(Tu*sl.x+Tv*sl.y)*${two ? '1.0' : '1.05'}*(${two ? 'faceDirection' : '1.'}));`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness;')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      { vec3 V=normalize(vViewPosition),R=reflect(-V,normal);float nv=clamp(dot(normal,V),0.,1.);vec3 up=vec3(viewMatrix[1]),base=diffuseColor.rgb;vec3 sky=vec3(.0),gnd=vec3(.0);
+        #if NUM_HEMI_LIGHTS > 0
+          sky=hemisphereLights[0].skyColor;gnd=hemisphereLights[0].groundColor;up=normalize(hemisphereLights[0].direction);
+        #endif
+        vec3 sheen=vec3(0.),metal=vec3(0.);float ry=dot(R,up);vec3 env=mix(gnd*.35,sky,smoothstep(-.25,.75,ry));env*=.62+.55*smoothstep(.25,.95,abs(sin(R.x*5.+R.y*3.)));
+        #if NUM_DIR_LIGHTS > 0
+          vec3 L,H,lc;float nl,a,b;
+          #pragma unroll_loop_start
+          for(int i=0;i<NUM_DIR_LIGHTS;i++){L=directionalLights[i].direction;lc=directionalLights[i].color;H=normalize(L+V);nl=clamp(dot(normal,L)*1.3+.12,0.,1.);a=dot(Tu,H);b=dot(Tv,H);
+            sheen+=lc*nl*(pow(max(1.-a*a,0.),34.)*.55+pow(max(1.-b*b,0.),20.)*.30)*pow(max(dot(normal,H),0.),5.);metal+=lc*nl*(pow(max(dot(normal,H),0.),26.)*1.25+pow(max(dot(normal,H),0.),6.)*.32);}
+          #pragma unroll_loop_end
+        #endif
+        float cl=(1.-zr)*sk;vec3 warm=mix(base*2.6+vec3(.012),vec3(.62,.66,.30)*(base.g+base.r*.8)*2.4,.35);
+        reflectedLight.directSpecular=reflectedLight.directSpecular*mix(1.,cl*.35,sk)+sheen*warm*cl*.42+metal*mix(base*1.25,vec3(1.,.80,.42),.30)*zr*.34;
+        reflectedLight.indirectSpecular+=cl*env*warm*(.05+.55*pow(1.-nv,3.2))*.30+zr*env*mix(base*1.5,vec3(1.,.78,.40),.25)*.20;reflectedLight.directDiffuse*=1.-.42*zr;reflectedLight.indirectDiffuse*=1.-.30*zr; }`);
+  };
+  return m;
+}
+export function makeGayu(data, bodyMap, faceMap, silkMap, silkLie) {
   const bones = {}, J = data.joints, list = data.bones.map(n => { const b = new THREE.Bone(); b.name = n; bones[n] = b; return b; }), at = n => new THREE.Vector3(...J[n].slice(1));
   for (const n of data.bones) { const p = J[n][0]; bones[n].position.copy(at(n)); if (p) { bones[n].position.sub(at(p)); bones[p].add(bones[n]); } bones[n].userData.rest = bones[n].position.clone(); }
   const who = new THREE.Group(); who.add(bones.root); who.updateMatrixWorld(true); const skeleton = new THREE.Skeleton(list);
@@ -23,7 +53,7 @@ export function makeGayu(data, bodyMap, faceMap) {
         float edge=mix(E.z-.004,E.w,uBlink)-.006*dx*dx*(1.-uBlink);float lid=smoothstep(edge+.004,edge-.004,vMapUv.y)*smoothstep(E.z-.035,E.z-.012,vMapUv.y)*smoothstep(1.25,.95,dx);lid*=mix(smoothstep(0.,.35,uBlink),1.,step(E.z,vMapUv.y));f=mix(f,shut,lid);}   // the lid slides down over the eye
       diffuseColor.rgb*=f;`);
   };
-  const mats = { cloth: std({ roughness: .52 }), skin: std({ roughness: .62 }), skin2: std({ roughness: .62, side: THREE.DoubleSide }), face, hair: std({ roughness: .58 }), pallu: std({ roughness: .52, side: THREE.DoubleSide }), bits: std({ map: null, vertexColors: true, roughness: .4 }) };
+  const mats = { cloth: silkMat(silkMap, silkLie, false), skin: std({ roughness: .62 }), skin2: std({ roughness: .62, side: THREE.DoubleSide }), face, hair: std({ roughness: .58 }), pallu: silkMat(silkMap, silkLie, true), bits: std({ map: null, vertexColors: true, roughness: .4 }) };
   for (const p of data.parts) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(i16(p.pos), v => v / 18000), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(bytes(p.nor).buffer), 3, true));
@@ -107,6 +137,7 @@ export function mover(G, moves) {
         const u = pet, k = mix.pat, st = s(t * 3.4); for (const n of ['L', 'R']) { pose('thigh' + n, -.95, 0, 0, u); pose('shin' + n, 1.45, 0, 0, u); pose('foot' + n, -.46, 0, 0, u); } B.hips.position.y -= .165 * u; B.hips.position.z -= .05 * u; turnBy('spine', .46 * u, 0, 0); turnBy('chest', .24 * u, -.08 * u, 0); turnBy('head', -.12 * u, 0, .06 * u * s(t * 1.1));
         hold('R', k[0] - .02, k[1] + .035 * Math.max(0, st), k[2] - .04 + .055 * s(t * 3.4 + 1.6), u, .7, .1, -.6); hold('L', .13, .52, .24, u * .9, 1, .2, -.4);
       }
+      const lap = near('lap', q.lap ? 1 : 0, dt, 4); if (lap > .002) for (const n of ['L', 'R']) { const k = n === 'L' ? 1 : -1; hold(n, k * .055, .845 + .004 * s(t * 1.6), .215 + (k > 0 ? .02 : 0), lap, k * .8, -.7, -.5); pose('hand' + n, .25, 0, -k * .35, lap); }
       if (arms > .002) { hold('R', -.10, .90, .25, arms, .9, -.7, -.3); hold('L', .11, .84, .24, arms, .9, -.7, -.3); turnBy('chest', -.05 * arms, 0, 0); turnBy('head', .16 * arms * (.6 + .4 * s(t * .5)), .08 * arms * s(t * .6), 0); }
       for (const n of ['L', 'R']) {                                     // hands go round her head, never through it
         G.who.updateMatrixWorld(true); B['hand' + n].getWorldPosition(v); B.head.worldToLocal(v); v.y -= .155; v.z -= .0; const R2 = .205, l = v.length(); if (l < R2 && !(sm && n === 'R') && !(sm && nose > .01)) { v.multiplyScalar(R2 / Math.max(l, .02)); v.y += .155; B.head.localToWorld(v); G.who.worldToLocal(v); hold(n, v.x, v.y, v.z, 1, 1, -.4, .3); }
