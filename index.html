@@ -39,7 +39,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #bag b{font-weight:500;min-width:22px;padding:1px 7px;border-radius:99px;background:var(--gold);color:var(--ink);line-height:1.35;text-align:center;font-variant-numeric:lining-nums tabular-nums}#bag b:empty{display:none}
 .sheet{position:fixed;z-index:4;left:0;right:0;bottom:var(--kb,0px);height:47%;display:flex;flex-direction:column;background:#132019f0;border-radius:22px 22px 0 0;padding:14px 16px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -1.5px 0 #ffc45a88,0 -10px 40px #0008;outline:0;touch-action:pan-y;animation:rise .35s cubic-bezier(.2,.7,.2,1)}
 .sheet[hidden]{display:none}@keyframes rise{from{transform:translateY(100%)}}
-.sheet header{display:flex;align-items:center;gap:8px;padding-bottom:8px}.sheet h2{font:700 30px/1.1 "Baloo Thambi 2",ui-rounded,system-ui,sans-serif;margin:0 auto 0 4px;white-space:nowrap}
+.sheet header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:8px}.sheet h2{font:700 30px/1.1 "Baloo Thambi 2",ui-rounded,system-ui,sans-serif;margin:0 auto 0 4px;white-space:nowrap}
 .sheet button{border-radius:99px;min-height:44px;padding:8px 15px;font-size:15px;background:none;box-shadow:inset 0 0 0 1.5px #fff6e455;white-space:nowrap}
 .sheet .go,.sheet .wear{background:var(--green);box-shadow:inset 0 0 0 1.5px #ffc45a99}.sheet button:hover:not(:disabled){background:#128055}.sheet button:disabled{opacity:.32;cursor:default}
 .sheet>p{margin:2px 4px 8px;line-height:1.4}

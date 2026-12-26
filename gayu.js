@@ -15,7 +15,7 @@ export function makeGayu(data, bodyMap, faceMap) {
     s.vertexShader = 'attribute vec3 joy;uniform float uJoy,uOpen;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=joy*uJoy;{float jw=smoothstep(' + K[2].toFixed(4) + ',' + K[3].toFixed(4) + ',uv.y)*(1.-smoothstep(' + (K[3] + .02).toFixed(4) + ',' + (K[3] + .10).toFixed(4) + ',uv.y))*smoothstep(.34,.12,abs(uv.x-.5));transformed.y-=.011*uOpen*jw;}');
     s.fragmentShader = 'uniform float uBlink,uJoy,uOpen;\n' + s.fragmentShader.replace('#include <map_fragment>', `
       vec2 q=vec2(clamp(vMapUv.x,.002,.998)/3.,vMapUv.y);vec2 gx=dFdx(vMapUv)*vec2(1./3.,1.),gy=dFdy(vMapUv)*vec2(1./3.,1.);if(abs(gx.x)>.1)gx=vec2(0.);if(abs(gy.x)>.1)gy=vec2(0.);
-      vec3 f=mix(textureGrad(map,q,gx,gy).rgb,textureGrad(map,q+vec2(2./3.,0.),gx,gy).rgb,uJoy);
+      vec3 f=mix(textureGrad(map,q,gx,gy).rgb,textureGrad(map,q+vec2(2./3.,0.),gx,gy).rgb,smoothstep(.30,.66,uJoy));
       if(uOpen>.01&&uJoy>.02){   // singing: the lower lip drops and there is a mouth behind it
         float mx=(vMapUv.x-${F4((K[0] + K[1]) / 2)})/${F4(Math.abs(K[0] - K[1]) / 2 * .86)},h=.052*uOpen*uJoy*sqrt(max(0.,1.-mx*mx)),y0=${F4(K[2] - .008)}-.022*mx*mx,dy=vMapUv.y-y0;
         if(dy>0.&&vMapUv.y<${F4(K[3] + .02)}){float fall=1.-smoothstep(0.,${F4(K[3] - K[2] + .03)},dy);vec3 low=textureGrad(map,q+vec2(2./3.,-h*fall*step(h,dy)),gx,gy).rgb;vec3 in_=mix(vec3(.10,.012,.014),vec3(.42,.075,.075),smoothstep(.35,1.,dy/max(h,.001))*smoothstep(.9,.2,abs(mx)));float cav=smoothstep(h+.0035,h-.0035,dy)*step(.004,h)*step(abs(mx),1.);f=mix(f,mix(low,in_,cav),uJoy);}}
@@ -120,7 +120,7 @@ export function mover(G, moves) {
       // her face
       if (t > blinkAt + .24) blinkAt = t + 1.6 + 3.4 * Math.random(); const bk = (t - blinkAt) / .24; G.face.blink.value = bk > 0 && bk < 1 ? (bk < .38 ? bk / .38 : 1 - (bk - .38) / .62) : 0; if (nose > .3) { G.face.blink.value = Math.max(G.face.blink.value, ease(.36, .42, sm) * (1 - ease(.64, .69, sm))); }
       const vo = sing * (q.voice || 0); open += (vo - open) * (1 - Math.exp(-dt * 22)); G.face.open.value = open;
-      joy += ((q.joy ? 1 : 0) - joy) * (1 - Math.exp(-dt * 4)); G.face.joy.value = Math.max(joy, sing * clamp(.35 + 1.1 * open, 0, 1));
+      joy += ((q.joy ? 1 : 0) - joy) * (1 - Math.exp(-dt * 4)); G.face.joy.value = Math.max(joy, sing * clamp(.82 + .4 * open, 0, 1));
     },
   };
 }
