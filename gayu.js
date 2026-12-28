@@ -93,16 +93,23 @@ export function mover(G, moves) {
   }
   const aim = (n, x, y, z, w) => { if (w < .003) return; B['fore' + n].getWorldQuaternion(qp).invert(); v.set(x, y, z).normalize().applyQuaternion(G.who.getWorldQuaternion(qn)).applyQuaternion(qp); qn.setFromUnitVectors(rest['fore' + n], v); B['hand' + n].quaternion.slerp(qn, w); };
   const lerp_ = (a, b, x) => a + (b - a) * x, PACE = 1.0, ease = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  const DANCES = [clip.dance0, clip.dance1, clip.dance2]; for (const k of DANCES) k.pace = (k.b[k.b.length - 1] - k.b[0]) / (k.b.length - 1);
+  const when = (k, u) => { u /= k.m; const b = k.b, n = b.length; if (u <= 0) return Math.max(0, b[0] + u * (b[1] - b[0])); if (u >= n - 1) return b[n - 1]; const i = Math.floor(u), f = u - i, p1 = b[i], p2 = b[i + 1], d = p2 - p1, m1 = i ? (p2 - b[i - 1]) / 2 : d, m2 = i < n - 2 ? (b[i + 2] - p1) / 2 : d, f2 = f * f, f3 = f2 * f; return (2 * f3 - 3 * f2 + 1) * p1 + (f3 - 2 * f2 + f) * m1 + (3 * f2 - 2 * f3) * p2 + (f3 - f2) * m2; };
+  let beat0 = null, bpWas = 0;
   let step = 0, open = 0, danceAt = 0, blinkAt = 2, lag = 0, lagV = 0, side = 0, sideV = 0, joy = 0, bend = 0;
   return {
-    mix, get phase() { return step * 6.283; },
+    mix, get phase() { return step * 6.283; }, get start() { return beat0; }, when, DANCES,
     /* q: speed (m/s), turn (rad/s), and wishes: air, sit, dance, reach, lift, swing (speed), look [yaw, pitch], joy */
     update(t, dt, q) {
       const go = near('go', clamp(q.speed / .9, 0, 1), dt, 8), run = near('run', clamp((q.speed - 1.75) / 1.1, 0, 1), dt, 6), sit = near('sit', q.sit ? 1 : 0, dt, 4.5), dance = near('dance', q.dance ? 1 : 0, dt, 3.5), reach = near('reach', q.reach ? 1 : 0, dt, 7), lift = near('lift', q.lift ? 1 : 0, dt, 4.5), air = near('air', q.air ? 1 : 0, dt, 11);
       // the feet keep pace with the ground
       const W = clip.walk, R = clip.run, stride = W.speed * W.len * (1 - run) + R.speed * R.len * 1.32 * run; step += dt * q.speed / stride; if (q.dance) danceAt += dt; else if (dance < .02) danceAt = 0;
-      acc.fill(0); pos[0] = pos[1] = pos[2] = total = 0; const a = go * (1 - dance), set = [clip.dance0, clip.dance1, clip.dance2], all = set.reduce((u, k) => u + k.len / PACE - 1.2, 0); let x = Math.max(0, danceAt - 1.6) % all, di = 0; while (di < 2 && x > set[di].len / PACE - 1.2) { x -= set[di].len / PACE - 1.2; di++; } const D = set[di], Dn = set[(di + 1) % 3], dl = D.len / PACE, fade = clamp((x - (dl - 2.4)) / 1.2, 0, 1), pray = q.dance ? ease(0, .7, danceAt) * (1 - ease(1.7, 2.6, danceAt)) : 0;
-      add(clip.idle, t / (clip.idle.len * 1.35), (1 - go) * (1 - dance)); add(W, step, a * (1 - run)); add(R, step + .02, a * run); if (dance > .002) { add(D, x / dl, dance * (1 - fade), false); add(Dn, 0, dance * fade, false); }
+      acc.fill(0); pos[0] = pos[1] = pos[2] = total = 0; const a = go * (1 - dance), pray = q.dance ? ease(0, .7, danceAt) * (1 - ease(1.7, 2.6, danceAt)) : 0;
+      // the dance: every accent of her steps falls on a beat of the song, and she begins on the first beat of a bar
+      const bp = q.bp ?? t / .5217, per = q.per || .5217; if (!q.dance && dance < .02) beat0 = null; if (beat0 !== null && Math.abs(bp - bpWas - dt / per) > 1) beat0 += Math.round((bp - bpWas) / 4) * 4; bpWas = bp; if (q.dance && beat0 === null) beat0 = Math.ceil((bp + 1.75 / per) / 4) * 4;
+      const u = beat0 === null ? -1 : bp - beat0, set = DANCES, adv = set.map(k => { let m = 1, w = 9; for (const z of [.5, 1, 2, 4]) { const e = Math.abs(Math.log(k.pace / (z * per)) - .06); if (e < w) { w = e; m = z; } } k.m = m; return Math.max(4, Math.floor(((k.b.length - 1) * m - 2) / 4) * 4); }); let x = u, di = 0, turnNo = 0; if (u >= 0) { x = u % (adv[0] + adv[1] + adv[2]); turnNo = u - x; while (di < 2 && x >= adv[di]) { x -= adv[di]; di++; } }
+      const D = set[di], Dp = set[(di + 2) % 3], old = u >= 0 && (di || turnNo) ? 1 - ease(0, 2, x) : 0, at = (k, z) => when(k, z + .07) * k.fps / (k.n - 1);
+      add(clip.idle, t / (clip.idle.len * 1.35), (1 - go) * (1 - dance)); add(W, step, a * (1 - run)); add(R, step + .02, a * run); if (dance > .002) { add(D, at(D, Math.max(x, -1)), dance * (1 - old), false); add(Dp, at(Dp, adv[(di + 2) % 3] + x), dance * old, false); }
       for (let b = 0; b < nb; b++) { const o = b * 4; B[names[b]].quaternion.set(acc[o], acc[o + 1], acc[o + 2], acc[o + 3]).normalize(); }
       const r = B.hips.userData.rest; B.hips.position.set(r.x + pos[0], r.y + pos[1], r.z + pos[2]);
       // poses
@@ -116,6 +123,8 @@ export function mover(G, moves) {
       }
       if (reach > .002) { B.hips.position.y -= .045 * reach; turnBy('spine', .30 * reach, 0, 0); turnBy('chest', .22 * reach, -.10 * reach, 0); turnBy('head', -.20 * reach, 0, 0); }
       if (lift > .002) { turnBy('chest', -.08 * lift, 0, 0); turnBy('head', -.24 * lift, 0, 0); }
+      // the pulse of the song in her knees, shoulders and head
+      if (dance > .002 && u > -6) { const w = dance * clamp((u + 6) / 4, 0, 1) * (1 - pray) * (.75 + .5 * clamp(q.env ?? .5, 0, 1)), fb = bp - Math.floor(bp), hit = Math.pow(.5 + .5 * c(fb * 6.2832), 2.2), sw_ = c(bp * 3.14159), k = .23 * hit * w; for (const n of ['L', 'R']) { turnBy('thigh' + n, -k, 0, 0); turnBy('shin' + n, 2 * k, 0, 0); turnBy('foot' + n, -k, 0, 0); turnBy('clav' + n, 0, 0, (n === 'L' ? 1 : -1) * .05 * (1 - hit) * w); } B.hips.position.y -= .62 * (1 - c(k)); turnBy('spine', .035 * hit * w, 0, .030 * sw_ * w); turnBy('chest', -.03 * hit * w, 0, .022 * sw_ * w); turnBy('head', .055 * hit * w, 0, -.075 * sw_ * w); }
       // leaning into a turn, breathing, and looking about
       bend += (clamp((q.turn || 0) * .05 * (.4 + run), -.13, .13) - bend) * (1 - Math.exp(-dt * 5)); turnBy('spine', .05 * run * a, 0, -bend); turnBy('chest', .012 * br, 0, 0); const lk = q.look || [0, 0];
       mix.ly = (mix.ly || 0) + (lk[0] - (mix.ly || 0)) * (1 - Math.exp(-dt * 4)); mix.lx = (mix.lx || 0) + (lk[1] - (mix.lx || 0)) * (1 - Math.exp(-dt * 4)); turnBy('neck', mix.lx * .35, mix.ly * .4, 0); turnBy('head', mix.lx * .65 + .02 * s(t * .7) * (1 - go), mix.ly * .6 + .05 * s(t * .37) * (1 - go) * (1 - dance), .02 * s(t * .53) * (1 - go));

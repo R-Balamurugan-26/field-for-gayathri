@@ -123,7 +123,7 @@ export class SweepPass extends Pass {
   look(dt, her, pup, riding) {
     if (this.hold) return;
     const c = this.camera, u = this.m.uniforms; c.updateMatrixWorld(); this.now.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); const go = this.cp.distanceTo(c.position), turn = this.cq.angleTo(c.quaternion), k = dt > 0 ? Math.min(2.2, .0145 / dt) : 0;
-    [her, pup].forEach((p, i) => { const d = u.uD.value[i]; if (p) { d.copy(p).sub(this.old[i]); if (d.length() > 1) d.set(0, 0, 0); this.old[i].copy(p); u.uB.value[i].set(p.x, p.y, p.z, i ? .55 : riding ? 1.35 : .85); } else { d.set(0, 0, 0); u.uB.value[i].set(0, -999, 0, 0); } });
+    [her, pup].forEach((p, i) => { const d = u.uD.value[i]; if (p) { d.copy(p).sub(this.old[i]); if (d.length() > 1) d.set(0, 0, 0); this.old[i].copy(p); u.uB.value[i].set(p.x, p.y, p.z, i ? .55 : riding === 2 ? 2.25 : riding ? 1.35 : .85); } else { d.set(0, 0, 0); u.uB.value[i].set(0, -999, 0, 0); } });
     this.enabled = !this.off && !this.first && k > 0 && go < 1.5 && turn < .30 && (go > .0015 || turn > .0006); u.uW.value.copy(this.was); u.uC.value.copy(c.matrixWorld); u.uS.value = k; u.uA.value = c.aspect; const f = Math.tan(c.fov * Math.PI / 360); u.uP.value.set(c.aspect * f, f); this.was.copy(this.now); this.cp.copy(c.position); this.cq.copy(c.quaternion); this.first = false;
   }
   setSize(w, h) { this.m.uniforms.uH.value = h; }
