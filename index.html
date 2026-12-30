@@ -25,6 +25,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #enter{background:var(--green);border-radius:99px;padding:14px 34px;font-size:19px;min-height:52px;margin-top:6px;box-shadow:0 0 0 1.5px #ffc45a99,0 8px 30px #0007}
 #enter:hover:not(:disabled){background:#128055}
 #enter:disabled{background:#2f4a40;box-shadow:none;cursor:default}
+#lock{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:radial-gradient(120% 90% at 50% 100%,#c9763f 0,#6b4a63 34%,#2c3a55 68%,#17223a);transition:opacity .9s}
+#lock[hidden]{display:none}#lock.gone{opacity:0;pointer-events:none}
+#lock h1{font:700 clamp(32px,8.6vw,60px)/1.1 "Baloo Thambi 2",ui-rounded,system-ui,sans-serif;margin:0;text-wrap:balance}
+#lock p{margin:0;min-height:1.4em}
+#lock input{width:236px;font:700 40px/1 "Baloo Thambi 2",ui-rounded,system-ui,sans-serif;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.42em;text-indent:.42em;text-align:center;color:var(--ink);background:var(--jasmine);border:0;border-radius:20px;padding:16px 0 12px;box-shadow:0 0 0 2px var(--gold),0 10px 34px #0007;user-select:text;-webkit-user-select:text;touch-action:auto}
+#lock.no input{animation:no .38s}@keyframes no{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
 .hud{opacity:0;pointer-events:none;transition:opacity .6s}
 .play .hud{opacity:1}.play .hud button{pointer-events:auto}
 #top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
@@ -128,6 +134,21 @@ body::before{top:0;transform-origin:top}body::after{bottom:0;transform-origin:bo
   <header><h2>Moods</h2><button class="go">Done</button></header>
   <div class="chips" id="faces"></div>
 </section>
+<form id="lock">
+  <h1>Do you know our number?</h1>
+  <label for="num">Type it to open the field.</label>
+  <input id="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" enterkeyhint="go" aria-describedby="hint">
+  <p id="hint" role="status"></p>
+</form>
+<script>
+/* the number itself is not written here, only its fingerprint. It keeps chance visitors out; it is not a safe */
+(() => { const F = 'b8e8262188856b5e62f2b12f506fee65757b0042925ec257a5bb649d8308f0a2', KEY = 'field-for-gayathri-open', $ = i => document.getElementById(i), L = $('lock'), N = $('num'), open = now => { L.classList.add('gone'); $('gate') && ($('gate').inert = false); if (now) L.hidden = true; else setTimeout(() => { L.hidden = true; }, 900); };
+  const print = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('field-for-gayathri:' + v)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const kept = () => { try { return localStorage.getItem(KEY) === F; } catch { return false; } };
+  const check = async () => { const v = N.value; if (v.length < 4) return; if (await print(v) === F) { try { localStorage.setItem(KEY, F); } catch {} N.blur(); open(); } else { N.value = ''; $('hint').textContent = 'Not that one. Try again.'; L.classList.remove('no'); void L.offsetWidth; L.classList.add('no'); } };
+  N.addEventListener('input', () => { N.value = N.value.replace(/\D/g, ''); if (N.value) $('hint').textContent = ''; check(); }); L.addEventListener('submit', e => { e.preventDefault(); check(); });
+  document.addEventListener('DOMContentLoaded', () => { if (kept()) open(true); else { $('gate').inert = true; N.focus(); } }); if (kept()) L.hidden = true; })();
+</script>
 <main id="gate">
   <h1>A Field for Gayathri</h1>
   <p>Walk, dance, ride to the mountains with a puppy in your basket. It is all yours.</p>
