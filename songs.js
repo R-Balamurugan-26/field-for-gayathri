@@ -1,6 +1,9 @@
 /* Her songs. The first one belongs to the field; she can add her own from her phone or laptop. They stay in this browser.
    To give a song to everyone who opens the page, put the file beside song.mp3 and add a line to SHARED. */
-const SHARED = [ /* { title: 'My song', file: 'my-song.mp3' } */ ];
+const SHARED = [
+  { title: 'Thaniyana Neram', file: 'thaniyana-neram.mp3' },
+  { title: 'Vellichudare', file: 'vellichudare.mp3' },
+];
 const DB = 'field-for-gayathri-songs', KEY = 'field-for-gayathri-song', el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 const base = () => new Promise((ok, no) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -23,7 +26,7 @@ export async function listen(blob) {
 }
 
 export function makeSongs({ audio, at, panel, button, opened, playing, note }) {
-  const alt = new Audio(), S = { open: false, list: [{ id: 'aasamalli', title: 'Aasamalli', src: audio.src, own: false }, ...SHARED.map(s => ({ id: 'f:' + s.file, title: s.title, src: at + s.file, own: false }))], on: 'aasamalli', next: false }, ul = panel.querySelector('ul'), msg = panel.querySelector('p'), file = panel.querySelector('input'), nextB = panel.querySelector('#next'); alt.preload = 'auto'; let cur = audio, info = null, busy = false;
+  const alt = new Audio(), S = { open: false, list: [{ id: 'aasamalli', title: 'Aasamalli', src: audio.src, own: false }, ], on: 'aasamalli', next: false }, ul = panel.querySelector('ul'), msg = panel.querySelector('p'), file = panel.querySelector('input'), nextB = panel.querySelector('#next'); alt.preload = 'auto'; let cur = audio, info = null, busy = false;
   const said = x => { msg.textContent = x; msg.hidden = !x; }, item = () => S.list.find(s => s.id === S.on) || S.list[0], keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: S.on, next: S.next })); } catch {} };
   /* one song for the whole game, whichever is chosen */
   const song = { get currentTime() { return cur.currentTime; }, set currentTime(x) { try { cur.currentTime = x; } catch {} }, get paused() { return cur.paused; }, get muted() { return cur.muted; }, set muted(x) { audio.muted = alt.muted = x; }, get volume() { return cur.volume; }, set volume(x) { audio.volume = alt.volume = Math.max(0, Math.min(1, x)); }, play: () => cur.play(), pause: () => cur.pause(), get own() { return cur === alt; }, get info() { return info; },
@@ -50,6 +53,7 @@ export function makeSongs({ audio, at, panel, button, opened, playing, note }) {
   }
   function toggle(on) { if (on === S.open || (on && !opened(true))) return; S.open = on; panel.hidden = !on; button.setAttribute('aria-expanded', on); if (on) said(''); draw(); if (on) panel.focus({ preventScroll: true }); else { opened(false); if (panel.contains(document.activeElement)) button.focus({ preventScroll: true }); } }
   /* what she added last time */
-  (async () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); S.next = !!o.next; const all = await ask('readonly', s => s.getAll()); for (const s of all || []) S.list.push({ ...s, own: true }); if (o.on && S.list.some(s => s.id === o.on) && o.on !== 'aasamalli') choose(o.on); loops(); draw(); } catch {} })();
-  return Object.assign(S, { song, choose, add, toggle, draw });
+  (async () => { for (const s of SHARED) { try { const r = await fetch(at + s.file, { method: 'HEAD' }); if (r.ok) S.list.push({ id: 'f:' + s.file, title: s.title, src: at + s.file, own: false }); } catch {} } try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); S.next = !!o.next; const all = await ask('readonly', s => s.getAll()); for (const s of all || []) S.list.push({ ...s, own: true }); if (o.on && S.list.some(s => s.id === o.on) && o.on !== 'aasamalli') choose(o.on); loops(); draw(); } catch {} })();
+  const title = () => item().title, skip = () => { const i = S.list.findIndex(s => s.id === S.on); choose(S.list[(i + 1) % S.list.length].id); };
+  return Object.assign(S, { song, choose, add, toggle, draw, title, skip }), Object.defineProperty(S, 'length', { get: () => cur.duration || 0 });
 }

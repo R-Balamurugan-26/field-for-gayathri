@@ -50,6 +50,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .sheet input:not([type=file]){flex:1;font:inherit;font-size:17px;color:var(--ink);background:var(--jasmine);border:0;border-radius:99px;padding:10px 18px;min-height:46px;user-select:text;-webkit-user-select:text;touch-action:auto}.sheet input::placeholder{color:#132019a8}
 .sheet form{display:flex;gap:8px;padding:4px 0 10px}.sheet form[hidden],.chips[hidden]{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 0 10px}#chips{flex:1}
+#faces button{display:flex;align-items:center;gap:7px;padding-left:10px;flex:1 1 128px}#faces i{font-style:normal;font-size:23px;line-height:1}
 #coats button{display:flex;align-items:center;gap:8px;padding-left:9px}#coats i{width:26px;height:26px;border-radius:50%}
 #help a{display:inline-block;color:var(--ink);background:var(--gold);border-radius:99px;padding:8px 15px;margin:6px 6px 0 0;text-decoration:none}
 #add{position:relative;display:flex;align-items:center;border-radius:99px;min-height:44px;padding:8px 16px;font-size:15px;background:var(--green);box-shadow:inset 0 0 0 1.5px #ffc45a99;cursor:pointer;white-space:nowrap;overflow:hidden}#add:hover{background:#128055}#add input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}#add:focus-within{outline:2px solid var(--gold);outline-offset:3px}
@@ -60,7 +61,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 @media (min-aspect-ratio:1/1){.sheet{left:auto;top:0;height:auto;width:min(400px,46vw);border-radius:22px 0 0 22px;padding-right:calc(16px + env(safe-area-inset-right));box-shadow:-1.5px 0 0 #ffc45a88,-10px 0 40px #0008}@keyframes rise{from{transform:translateX(100%)}}}
 @media (max-width:360px){.sheet button{padding:8px 11px;font-size:14px}.sheet li i{width:42px;height:42px}}
 #top button:hover,#acts button:hover{background:#0f6b45d9}
-#acts{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#acts{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,auto);gap:10px}.drive #acts{grid-template-columns:1fr 1fr}
+@media (max-width:480px){#acts{gap:7px}body:not(.drive) #acts button{width:62px;height:62px;font-size:13px}body:not(.drive) #acts svg{width:23px;height:23px}}
 #acts button{background:var(--glass);border-radius:50%;width:78px;height:78px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;line-height:1.1;box-shadow:inset 0 0 0 1.5px #fff6e466;touch-action:none}
 #acts svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .bell,#jump.rings .up{display:none}#jump.rings .bell{display:inline}
@@ -68,7 +70,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #acts button.on{background:var(--green);box-shadow:inset 0 0 0 1.5px var(--gold)}
 #near{position:fixed;left:0;right:0;bottom:calc(206px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;pointer-events:none}
 #near button{background:var(--green);border-radius:99px;padding:12px 20px;min-height:50px;font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 0 0 1.5px var(--gold),0 6px 24px #0006}
-#near[hidden],#near button[hidden]{display:none}
+#near[hidden],#near button[hidden],#acts .car,.drive #acts button:not(.car):not(#jump){display:none}.drive #acts .car{display:flex}
+#letter{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+/* in the car everything stands at the edges, so that the road and the dials stay free */
+.drive #mood{display:none!important}.drive #near{left:14px;right:auto;bottom:auto;top:calc(172px + env(safe-area-inset-top));flex-direction:column;align-items:flex-start;gap:7px}.drive #near button{padding:9px 16px;min-height:44px;font-size:15px}
+@media (max-aspect-ratio:1/1){.play.drive #say:not(.big){top:calc(286px + env(safe-area-inset-top))}}
 #say{position:fixed;left:0;right:0;top:calc(78px + env(safe-area-inset-top));margin:0;padding:0 26px;text-align:center;font-size:clamp(19px,5vw,25px);line-height:1.35;text-wrap:balance;text-shadow:0 1px 3px #132019,0 0 20px #132019;opacity:0;transition:opacity .6s;pointer-events:none}
 #say.on{opacity:1}
 #say.big{font:700 clamp(32px,8.6vw,60px)/1.15 "Baloo Thambi 2",ui-rounded,system-ui,sans-serif;top:auto;bottom:24vh}
@@ -86,17 +92,18 @@ body::before{top:0;transform-origin:top}body::after{bottom:0;transform-origin:bo
 @media (max-aspect-ratio:1/1){#say:not(.big){top:calc(166px + env(safe-area-inset-top))}}
 @media (min-aspect-ratio:1/1){#say{padding:0 190px}.night #say{bottom:calc(44px + 11vh);padding:0 210px}.show #say.big{bottom:calc(20px + 8vh)}.hush #say{bottom:11vh}}
 @media (min-aspect-ratio:1/1) and (pointer:fine){#near{bottom:44px}}
-@media (max-height:480px){#acts button{width:66px;height:66px;font-size:14px}#acts svg{width:22px;height:22px}#stick{top:calc(100% - 86px)}#near{bottom:22px}#say{top:62px}#gate{padding-bottom:18px;gap:6px}#gate h1{font-size:40px}}
+@media (max-height:480px){#acts button{width:66px;height:66px;font-size:14px}#acts svg{width:22px;height:22px}#stick{top:calc(100% - 86px)}#near{bottom:22px}.drive #near{top:calc(10px + env(safe-area-inset-top));left:calc(168px + env(safe-area-inset-left))}#say{top:62px}#gate{padding-bottom:18px;gap:6px}#gate h1{font-size:40px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="view" role="img" aria-label="A 3D flower field at sunset with Gayathri in a green silk saree"></canvas>
 <div id="stick"><i></i></div>
-<div class="hud" id="top"><div id="left"><p id="count" aria-live="polite"></p><button id="bag" aria-expanded="false" aria-controls="basket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 10.500h17l-1.700 8.200a2 2 0 0 1-2 1.600H7.200a2 2 0 0 1-2-1.600zM6 10.500C6.500 5.500 9 3.500 12 3.500s5.500 2 6 7M9.500 13.500v4M14.500 13.500v4"/></svg><span>Basket</span><b></b></button><button id="pup" aria-expanded="false" aria-controls="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="4.600" ry="3.900"/><ellipse cx="5.400" cy="11" rx="1.700" ry="2.300"/><ellipse cx="9.600" cy="6.800" rx="1.700" ry="2.400"/><ellipse cx="14.400" cy="6.800" rx="1.700" ry="2.400"/><ellipse cx="18.600" cy="11" rx="1.700" ry="2.300"/></svg><span>Puppy</span></button></div><div id="right"><div><button id="hour">Night</button><button id="sound" aria-pressed="true">Sound on</button></div><button id="songs" aria-expanded="false" aria-controls="tunes">Songs</button></div></div>
+<div class="hud" id="top"><div id="left"><p id="count" aria-live="polite"></p><button id="bag" aria-expanded="false" aria-controls="basket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 10.500h17l-1.700 8.200a2 2 0 0 1-2 1.600H7.200a2 2 0 0 1-2-1.600zM6 10.500C6.500 5.500 9 3.500 12 3.500s5.500 2 6 7M9.500 13.500v4M14.500 13.500v4"/></svg><span>Basket</span><b></b></button><button id="pup" aria-expanded="false" aria-controls="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="4.600" ry="3.900"/><ellipse cx="5.400" cy="11" rx="1.700" ry="2.300"/><ellipse cx="9.600" cy="6.800" rx="1.700" ry="2.400"/><ellipse cx="14.400" cy="6.800" rx="1.700" ry="2.400"/><ellipse cx="18.600" cy="11" rx="1.700" ry="2.300"/></svg><span>Puppy</span></button></div><div id="right"><div><button id="hour">Night</button><button id="sound" aria-pressed="true">Sound on</button></div><div><button id="rain" aria-pressed="false">Rain</button><button id="songs" aria-expanded="false" aria-controls="tunes">Songs</button></div></div></div>
 <p id="bubble" aria-live="polite"></p>
 <p id="say" aria-live="polite"></p>
-<div class="hud"><div id="near" hidden><button></button><button></button></div><div id="acts"><button id="smell" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c-3-4.6 3-4.600 0 0M14.100 8.400c5-2.400 3.200 3.400 0 1.200M13.300 10.900c1 5.300-3.600 5.300-2.600 0M9.900 8.400c-5-2.400-3.200 3.400 0 1.200M12 15v7M12 19.500c2.400 0 3.600-1.200 3.900-2.600"/></svg>Smell</button><button id="sing" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2.200V16"/><circle cx="6.600" cy="18" r="2.500"/><circle cx="16.600" cy="16" r="2.500"/></svg>Sing</button><button id="dance" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M5 5.500c1.500 3 4 4 7 4s5.500-1 7-4M12 9.500v5M12 14.500l-4.500 3 2 4M12 14.500l4 2.500-1 5"/></svg>Dance</button><button id="jump"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="up"><path d="M12 15V4M7.500 8.300 12 3.800l4.500 4.500M5 20.500c4-2 10-2 14 0"/></g><g class="bell"><path d="M4 16.500a8 8 0 0 1 16 0zM3 19.500h18M12 8.500V6M9.500 5h5"/></g></svg><span>Jump</span></button></div></div>
+<p id="letter" aria-live="polite"></p>
+<div class="hud"><div id="near" hidden><button></button><button></button></div><div id="acts"><button id="smell" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c-3-4.6 3-4.600 0 0M14.100 8.400c5-2.400 3.200 3.400 0 1.200M13.300 10.900c1 5.300-3.600 5.300-2.600 0M9.900 8.400c-5-2.400-3.200 3.400 0 1.200M12 15v7M12 19.500c2.400 0 3.600-1.200 3.900-2.600"/></svg>Smell</button><button id="sing" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2.200V16"/><circle cx="6.600" cy="18" r="2.500"/><circle cx="16.600" cy="16" r="2.500"/></svg>Sing</button><button id="dance" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M5 5.500c1.500 3 4 4 7 4s5.500-1 7-4M12 9.500v5M12 14.500l-4.500 3 2 4M12 14.500l4 2.500-1 5"/></svg>Dance</button><button id="mood" aria-expanded="false" aria-controls="moods"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.800"/><path d="M8.300 14c1 1.700 2.200 2.500 3.700 2.500s2.700-.8 3.700-2.500M9 9.200v.6M15 9.200v.6"/></svg><span>Moods</span></button><button id="spin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="3.700" r="1.900"/><path d="M12 6v4.500M7.500 7.500 12 8.800l4.500-1.300M12 10.500 5 18.500c4 2 10 2 14 0zM2.500 15.500c-1 2.500 1.500 4.600 4 5.400M21.500 15.500c1 2.500-1.500 4.600-4 5.400"/></svg><span>Spin</span></button><button class="car" id="lights" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5.500c5 0 8.500 2.800 8.500 6.500s-3.500 6.500-8.500 6.500c-1.600-4-1.600-9 0-13zM7 7.500 3 6.500M6.500 12h-4M7 16.500l-4 1"/></svg><span>Lights</span></button><button class="car" id="music" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2.200V16"/><circle cx="6.600" cy="18" r="2.500"/><circle cx="16.600" cy="16" r="2.500"/></svg><span>Music</span></button><button class="car" id="seat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12c5-7.300 14-7.300 19 0-5 7.300-14 7.300-19 0z"/><circle cx="12" cy="12" r="2.800"/></svg><span>Inside</span></button><button id="jump"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="up"><path d="M12 15V4M7.500 8.300 12 3.800l4.500 4.500M5 20.500c4-2 10-2 14 0"/></g><g class="bell"><path d="M4 16.500a8 8 0 0 1 16 0zM3 19.500h18M12 8.500V6M9.500 5h5"/></g></svg><span>Jump</span></button></div></div>
 <section class="sheet" id="basket" role="dialog" aria-label="Her basket" tabindex="-1" hidden>
   <header><h2>Her basket</h2><button id="bare">Take off all</button><button class="go" id="shut">Done</button></header>
   <p></p>
@@ -116,6 +123,10 @@ body::before{top:0;transform-origin:top}body::after{bottom:0;transform-origin:bo
   <div class="tools"><label id="add">Add a song<input type="file" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac"></label><button id="next">Repeating one song</button></div>
   <p hidden></p>
   <ul></ul>
+</section>
+<section class="sheet" id="moods" role="dialog" aria-label="How does she feel?" tabindex="-1" hidden>
+  <header><h2>Moods</h2><button class="go">Done</button></header>
+  <div class="chips" id="faces"></div>
 </section>
 <main id="gate">
   <h1>A Field for Gayathri</h1>

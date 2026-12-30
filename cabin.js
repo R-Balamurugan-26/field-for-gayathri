@@ -40,13 +40,13 @@ export function makeCabin({ body, add, box, cyl, tube, round, both, std, matte, 
 
   /* ---- the screen ---- */
   add(box(.212, .132, .020, .009), piano, [0, 1.128, .2700], [.12, 0, 0]);
-  const screen = paper(1024, 600, (x, w, h) => {
+  const tune = { title: 'Aasamalli', playing: true, u: 0, beat: 0 }; const screen = paper(1024, 600, (x, w, h) => {
     x.fillStyle = '#0b1016'; x.fillRect(0, 0, w, h); x.save(); x.beginPath(); x.rect(0, 58, 640, h - 58); x.clip(); x.fillStyle = '#16222a'; x.fillRect(0, 58, 640, h); x.fillStyle = '#1d3a2c'; for (const [a, b, r] of [[90, 200, 120], [560, 480, 150], [520, 150, 80]]) { x.beginPath(); x.ellipse(a, b, r * 1.3, r, .4, 0, 7); x.fill(); } x.fillStyle = '#1c4a63'; x.beginPath(); x.ellipse(190, 470, 110, 70, -.3, 0, 7); x.fill();
     const road = (P, c, l) => { x.strokeStyle = c; x.lineWidth = l; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(P[0], P[1]); x.bezierCurveTo(...P.slice(2)); x.stroke(); }; road([-20, 330, 180, 260, 400, 420, 660, 300], '#3a4a55', 20); road([420, 40, 380, 220, 300, 300, 340, 620], '#3a4a55', 20); road([340, 620, 318, 480, 330, 380, 372, 260], '#4da3ff', 15); road([372, 260, 392, 190, 404, 130, 414, 40], '#4da3ff', 15); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(336, 415); x.lineTo(366, 484); x.lineTo(336, 466); x.lineTo(306, 484); x.fill(); x.restore();
     x.fillStyle = '#e8edf2'; x.font = `600 30px ${F}`; x.fillText('Thar', 26, 40); x.textAlign = 'right'; x.fillText('26°', w - 26, 40); x.textAlign = 'left'; const card = (y, H) => { x.fillStyle = '#18212b'; x.beginPath(); x.roundRect(660, y, 344, H, 20); x.fill(); };
-    card(76, 306); const g = x.createLinearGradient(690, 100, 830, 240); g.addColorStop(0, '#f2a03d'); g.addColorStop(1, '#b3365e'); x.fillStyle = g; x.beginPath(); x.roundRect(690, 102, 116, 116, 14); x.fill(); x.fillStyle = '#fff'; x.font = `700 36px ${F}`; x.fillText('Aasamalli', 690, 268); x.fillStyle = '#3a4652'; x.fillRect(690, 292, 284, 7); x.fillStyle = '#f2a03d'; x.fillRect(690, 292, 120, 7); x.fillStyle = '#e8edf2'; x.fillRect(812, 326, 10, 34); x.fillRect(832, 326, 10, 34); x.beginPath(); x.moveTo(910, 326); x.lineTo(936, 343); x.lineTo(910, 360); x.moveTo(744, 326); x.lineTo(718, 343); x.lineTo(744, 360); x.fill();
+    card(76, 306); const g = x.createLinearGradient(690, 100, 830, 240); g.addColorStop(0, '#f2a03d'); g.addColorStop(1, '#b3365e'); x.fillStyle = g; x.beginPath(); x.roundRect(690, 102, 116, 116, 14); x.fill(); x.fillStyle = '#fff'; let px = 36, name = tune.title; x.font = `700 ${px}px ${F}`; while (x.measureText(name).width > 290 && px > 22) x.font = `700 ${--px}px ${F}`; while (x.measureText(name).width > 290) name = name.slice(0, -2) + '…'; x.fillText(name, 690, 268); for (let i = 0; i < 9; i++) { const q = tune.playing ? .25 + .75 * Math.abs(Math.sin(tune.beat * 2.4 + i * 1.7) * Math.cos(tune.beat * 1.3 + i)) : .10; x.fillStyle = i % 2 ? '#f2a03d' : '#e0567e'; x.fillRect(826 + i * 17, 218 - 96 * q, 11, 96 * q); } x.fillStyle = '#3a4652'; x.fillRect(690, 292, 284, 7); x.fillStyle = '#f2a03d'; x.fillRect(690, 292, 284 * tune.u, 7); x.fillStyle = '#e8edf2'; if (tune.playing) { x.fillRect(812, 326, 10, 34); x.fillRect(832, 326, 10, 34); } else { x.beginPath(); x.moveTo(812, 324); x.lineTo(844, 343); x.lineTo(812, 362); x.fill(); } x.beginPath(); x.beginPath(); x.moveTo(910, 326); x.lineTo(936, 343); x.lineTo(910, 360); x.moveTo(744, 326); x.lineTo(718, 343); x.lineTo(744, 360); x.fill();
     card(398, 184); x.fillStyle = '#e8edf2'; x.font = `600 32px ${F}`; x.fillText('Mountain road', 690, 458); x.fillStyle = '#7fd49a'; x.font = `600 28px ${F}`; x.fillText('Clear all the way', 690, 512); x.fillStyle = '#4da3ff'; x.fillRect(690, 540, 200, 8); }, true);
-  sheet(screen, .194, .114, [0, 1.1285, .2590], [.12, Math.PI, 0].map((v, i) => i ? v : -v));
+  const glassy = sheet(screen, .194, .114, [0, 1.1285, .2590], [.12, Math.PI, 0].map((v, i) => i ? v : -v)); let drawnAt = 0, clock_ = 0;
 
   /* ---- switches and the air ---- */
   for (let i = 0; i < 7; i++) add(box(.027, .013, .010, .003), i === 3 ? red : piano, [(i - 3) * .031, 1.036, .2890]);
@@ -93,10 +93,12 @@ export function makeCabin({ body, add, box, cyl, tube, round, both, std, matte, 
 
   const dim = [screen, face, mid];
   return {
+    screen: glassy,
     /* a little above a quarter to three: where each wrist is, and how the hand turns so that the rim lies in the palm */
     grip(q, s) { const a = q + s * .26, turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, a)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, s * .45, 0))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0))), p = V(Math.cos(a) * s * RIM, Math.sin(a) * s * RIM, 0).sub(V(s * .006, -.088, .018).applyQuaternion(turn)); return { p: steerW.localToWorld(p), q: turn.premultiply(steerW.getWorldQuaternion(new THREE.Quaternion())) }; },    tick(st, night, on, dt) {
       const v = Math.abs(st.v) * 3.6 * 1.25, k = 1 - Math.exp(-dt * 7), u = Math.min(1, v / 180), r = on ? Math.min(1, (.8 + (st.rpm || 0) * 3.4) / 6) : 0; for (const [o, w] of [[kmhN, u], [rpmN, r]]) { const a = 2.3562 - w * 4.7124; o.rotation.z += (a - o.rotation.z) * k; }
       const s = Math.round(v), G = !on ? 'P' : st.v < -.1 ? 'R' : s < 1 ? 'N' : 'D' + (v < 15 ? 1 : v < 31 ? 2 : v < 49 ? 3 : 4); if (s !== shown || G !== gear) { shown = s; gear = G; mid.draw(); }
+      { const T = st.tune; clock_ += dt; if (T && on && st.inner && (T.title !== tune.title || T.playing !== tune.playing || (clock_ - drawnAt > .16 && T.playing))) { Object.assign(tune, T); tune.beat = clock_; drawnAt = clock_; screen.draw(); } }
       const n = Math.max(0, Math.min(1, night - 1 + .25)), a = 1 - .35 * n; for (const p of dim) p.m.color.setScalar((on ? 1 : .22) * a); hand.color.setRGB(1 * a, .10 * a, .03 * a); 
     },
   };

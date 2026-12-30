@@ -11,11 +11,16 @@ A 3D flower field to walk, run, sing and dance in, with snowy mountains, a road,
 - **More songs for everyone:** put the file here and add a line to `SHARED` at the top of `songs.js`. Songs she adds on the page stay in her own browser.
 - **Song:** replace `song.mp3`. `voice.json` holds the singer's voice level for the current song, which moves her lips.
 
+- **The message at the lake:** the `LETTER` lines near the top of `play.js`. They appear in light over the water when she sits on the bench.
+- **The twirl:** `twirl.js`: how many turns, how the saree opens, and the five camera shots.
+- **Her emotions:** the `MOODS` list at the top of `moods.js`: name on the button, how long it lasts, and what her face does.
+- **Rain, rainbow, egrets, sunflowers, lavender, tulips:** `extras.js`.
 - **The Thar's number plate:** `name: 'GAYU'` in `play.js`. The inside of the car, as she sees it, is `cabin.js`.
 - The `.bin` files are the 3D shapes and movements, packed small. They are not meant to be edited by hand.
 
 ## Credits
 
+- `thaniyana-neram.mp3` and `vellichudare.mp3` are film songs and belong to their owners. They are for listening on this computer; put them online only with permission. Where the files are missing, the songs simply do not appear in the list.
 - `song.mp3` is "Aasamalli" by Saurav Srisan and Tanisha Gnanavel, used under a licence held by the site owner. It is not free to reuse.
 - The dance steps are recorded human movement from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu).
 - The puppy's voice is computer made, with the Kokoro voice for English and the Piper "meera" voice for Tamil, then raised to sound small.
