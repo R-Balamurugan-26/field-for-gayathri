@@ -60,8 +60,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #coats button{display:flex;align-items:center;gap:8px;padding-left:9px}#coats i{width:26px;height:26px;border-radius:50%}
 #help a{display:inline-block;color:var(--ink);background:var(--gold);border-radius:99px;padding:8px 15px;margin:6px 6px 0 0;text-decoration:none}
 #add{position:relative;display:flex;align-items:center;border-radius:99px;min-height:44px;padding:8px 16px;font-size:15px;background:var(--green);box-shadow:inset 0 0 0 1.5px #ffc45a99;cursor:pointer;white-space:nowrap;overflow:hidden}#add:hover{background:#128055}#add input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}#add:focus-within{outline:2px solid var(--gold);outline-offset:3px}
+#player{padding:4px 4px 12px}#player b{display:block;font-weight:700;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#player div{display:flex;align-items:center;justify-content:space-between;gap:6px}#player span{min-width:3.2em;font-variant-numeric:lining-nums tabular-nums}#player span:last-child{text-align:right}
+.sheet #seek{-webkit-appearance:none;appearance:none;display:block;width:100%;height:36px;min-height:0;margin:0;padding:0;background:none;border-radius:0;cursor:pointer;touch-action:none}
+#seek::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--gold) var(--p,0%),#fff6e433 var(--p,0%))}#seek::-moz-range-track{height:8px;border-radius:9px;background:#fff6e433}#seek::-moz-range-progress{height:8px;border-radius:9px;background:var(--gold)}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--jasmine);box-shadow:0 0 0 2px var(--gold),0 2px 8px #0008}#seek::-moz-range-thumb{width:22px;height:22px;border:2px solid var(--gold);border-radius:50%;background:var(--jasmine)}
 #tunes .tools{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}#tunes li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#bubble{position:fixed;left:0;top:0;max-width:min(300px,74vw);background:var(--jasmine);color:var(--ink);border-radius:20px;padding:10px 16px;font-size:17px;line-height:1.35;text-wrap:pretty;box-shadow:0 5px 22px #0006;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;width:max-content}#bubble.on{opacity:1}
+#bubble{position:fixed;left:0;top:0;max-width:min(300px,74vw);background:var(--jasmine);color:var(--ink);border-radius:20px;padding:10px 16px;font-size:17px;line-height:1.35;text-wrap:pretty;box-shadow:0 5px 22px #0006;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;width:max-content}body:has(#tunes:not([hidden])) #bubble{opacity:0;pointer-events:none}#bubble.on{opacity:1}
 #bubble::after{content:"";position:absolute;left:var(--tip,50%);bottom:-8px;width:18px;height:18px;margin-left:-9px;background:inherit;transform:rotate(45deg);border-radius:0 0 4px 0;z-index:-1}
 .bagged #acts,.play.bagged #stick,.play.bagged #near,.play.bagged #say{opacity:0;pointer-events:none}.bagged #acts button{pointer-events:none}
 @media (min-aspect-ratio:1/1){.sheet{left:auto;top:0;height:auto;width:min(400px,46vw);border-radius:22px 0 0 22px;padding-right:calc(16px + env(safe-area-inset-right));box-shadow:-1.5px 0 0 #ffc45a88,-10px 0 40px #0008}@keyframes rise{from{transform:translateX(100%)}}}
@@ -127,6 +131,11 @@ body::before{top:0;transform-origin:top}body::after{bottom:0;transform-origin:bo
 <section class="sheet" id="tunes" role="dialog" aria-label="Songs" tabindex="-1" hidden>
   <header><h2>Songs</h2><button class="go">Done</button></header>
   <div class="tools"><label id="add">Add a song<input type="file" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac"></label><button id="next">Repeating one song</button></div>
+  <div id="player">
+    <b id="nowon"></b>
+    <input id="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Where in the song">
+    <div><span id="now">0:00</span><button id="back10" type="button" aria-label="Back 10 seconds">−10 s</button><button id="hold" type="button" class="wear">Pause</button><button id="on10" type="button" aria-label="Forward 10 seconds">+10 s</button><span id="all">0:00</span></div>
+  </div>
   <p hidden></p>
   <ul></ul>
 </section>

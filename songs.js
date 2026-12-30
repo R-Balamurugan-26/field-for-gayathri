@@ -25,7 +25,7 @@ export async function listen(blob) {
   return { bpm, phase: ph / fps, beats, one, fps, env: norm(env, .1), sung: norm(sung, .22) };
 }
 
-export function makeSongs({ audio, at, panel, button, opened, playing, note }) {
+export function makeSongs({ audio, at, panel, button, opened, playing, note, hold, resume }) {
   const alt = new Audio(), S = { open: false, list: [{ id: 'aasamalli', title: 'Aasamalli', src: audio.src, own: false }, ], on: 'aasamalli', next: false }, ul = panel.querySelector('ul'), msg = panel.querySelector('p'), file = panel.querySelector('input'), nextB = panel.querySelector('#next'); alt.preload = 'auto'; let cur = audio, info = null, busy = false;
   const said = x => { msg.textContent = x; msg.hidden = !x; }, item = () => S.list.find(s => s.id === S.on) || S.list[0], keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: S.on, next: S.next })); } catch {} };
   /* one song for the whole game, whichever is chosen */
@@ -37,7 +37,7 @@ export function makeSongs({ audio, at, panel, button, opened, playing, note }) {
   function choose(id, start = true) {
     const s = S.list.find(x => x.id === id) || S.list[0]; S.on = s.id; keep(); cur.pause(); const old = cur; cur = s.id === 'aasamalli' ? audio : alt; if (cur === alt) { const u = s.blob ? s.url ||= URL.createObjectURL(s.blob) : s.src; if (alt.src !== u) alt.src = u; } info = cur === audio ? null : s.info || null; cur.volume = old.volume; try { cur.currentTime = 0; } catch {} loops();
     if (cur === alt && !s.info?.beats && !s.wait) { s.wait = (s.blob ? Promise.resolve(s.blob) : fetch(s.src).then(r => r.blob())).then(listen).then(i => { s.info = i; if (S.on === s.id) info = i; if (s.own) store(s); }).catch(() => {}); }
-    if (start && playing()) cur.play().catch(e => { if (e?.name === 'NotSupportedError') bad(s); }); draw();
+    tick(); if (start && playing()) cur.play().catch(e => { if (e?.name === 'NotSupportedError') bad(s); }); draw();
   }
   function bad(s) { said(`“${s.title}” will not play in this browser. Try an MP3 or M4A file.`); if (s.own) drop(s, true); else choose('aasamalli'); }
   alt.addEventListener('error', () => { const s = item(); if (cur === alt && alt.src) bad(s); }); const ended = () => { if (!S.next) return; const i = S.list.findIndex(s => s.id === S.on); choose(S.list[(i + 1) % S.list.length].id); }; alt.addEventListener('ended', ended); audio.addEventListener('ended', ended);
@@ -51,9 +51,16 @@ export function makeSongs({ audio, at, panel, button, opened, playing, note }) {
     if (!S.open) return; nextB.textContent = S.next ? 'Playing all in turn' : 'Repeating one song'; nextB.setAttribute('aria-pressed', S.next); nextB.hidden = S.list.length < 2;
     ul.replaceChildren(...S.list.map(s => { const on = s.id === S.on, p = el('button', { type: 'button', className: on ? 'wear on' : 'wear', textContent: on ? 'Playing' : 'Play', onclick: () => choose(s.id) }); p.setAttribute('aria-label', `${on ? 'Playing' : 'Play'}: ${s.title}`); const row = el('li', {}, el('span', {}, el('b', { textContent: s.title }), el('small', { textContent: s.own ? 'Yours' : 'From the field' }))); if (s.own) { const x = el('button', { type: 'button', textContent: 'Remove', onclick: () => drop(s) }); x.setAttribute('aria-label', `Remove: ${s.title}`); row.append(x); } row.append(p); return row; }));
   }
-  function toggle(on) { if (on === S.open || (on && !opened(true))) return; S.open = on; panel.hidden = !on; button.setAttribute('aria-expanded', on); if (on) said(''); draw(); if (on) panel.focus({ preventScroll: true }); else { opened(false); if (panel.contains(document.activeElement)) button.focus({ preventScroll: true }); } }
+  /* the song bar: drag it to any moment */
+  const $ = i => panel.querySelector('#' + i), bar = $('seek'), clock = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); }; let drag = false;
+  const put = v => { const m = +bar.max || 1; bar.style.setProperty('--p', (v / m * 100).toFixed(2) + '%'); $('now').textContent = clock(v); bar.setAttribute('aria-valuetext', clock(v) + ' of ' + clock(m)); };
+  function tick() { if (!S.open) return; const n = cur.duration, ok = isFinite(n) && n > 0, x = cur.currentTime; bar.disabled = $('back10').disabled = $('on10').disabled = !ok; if (ok && +bar.max !== Math.floor(n)) bar.max = Math.floor(n); $('all').textContent = ok ? clock(n) : '–:––'; if (!drag) { bar.value = x; put(x); } const t = item().title, p = cur.paused ? 'Play' : 'Pause'; if ($('nowon').textContent !== t) $('nowon').textContent = t; if ($('hold').textContent !== p) $('hold').textContent = p; }
+  function seek(x) { const n = cur.duration; if (!isFinite(n) || !n) return; cur.currentTime = Math.max(0, Math.min(n - .5, x)); if (cur.paused) resume?.(); tick(); }
+  bar.addEventListener('input', () => { drag = true; put(+bar.value); }); bar.addEventListener('change', () => { drag = false; seek(+bar.value); }); for (const e of ['pointercancel', 'blur']) bar.addEventListener(e, () => { drag = false; });
+  $('back10').onclick = () => seek(cur.currentTime - 10); $('on10').onclick = () => seek(cur.currentTime + 10); $('hold').onclick = () => { hold?.(); tick(); }; for (const a of [audio, alt]) for (const e of ['timeupdate', 'durationchange', 'play', 'pause', 'seeked']) a.addEventListener(e, () => { if (a === cur) tick(); });
+  function toggle(on) { if (on === S.open || (on && !opened(true))) return; S.open = on; panel.hidden = !on; button.setAttribute('aria-expanded', on); if (on) said(''); draw(); tick(); if (on) panel.focus({ preventScroll: true }); else { opened(false); if (panel.contains(document.activeElement)) button.focus({ preventScroll: true }); } }
   /* what she added last time */
   (async () => { for (const s of SHARED) { try { const r = await fetch(at + s.file, { method: 'HEAD' }); if (r.ok) S.list.push({ id: 'f:' + s.file, title: s.title, src: at + s.file, own: false }); } catch {} } try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); S.next = !!o.next; const all = await ask('readonly', s => s.getAll()); for (const s of all || []) S.list.push({ ...s, own: true }); if (o.on && S.list.some(s => s.id === o.on) && o.on !== 'aasamalli') choose(o.on); loops(); draw(); } catch {} })();
   const title = () => item().title, skip = () => { const i = S.list.findIndex(s => s.id === S.on); choose(S.list[(i + 1) % S.list.length].id); };
-  return Object.assign(S, { song, choose, add, toggle, draw, title, skip }), Object.defineProperty(S, 'length', { get: () => cur.duration || 0 });
+  return Object.assign(S, { song, choose, add, toggle, draw, title, skip, seek }), Object.defineProperty(S, 'length', { get: () => cur.duration || 0 });
 }
