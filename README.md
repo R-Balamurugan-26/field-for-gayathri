@@ -20,7 +20,7 @@ A 3D flower field to walk, run, sing and dance in, with snowy mountains, a road,
 
 ## Credits
 
-- `thaniyana-neram.mp3` and `vellichudare.mp3` are film songs and belong to their owners. They are for listening on this computer; put them online only with permission. Where the files are missing, the songs simply do not appear in the list.
+- `thaniyana-neram.mp3` ("Thaniyana Neram") and `vellichudare.mp3` ("Vellichudare") are from the film Irandu Vaanam, music by Dhibu Ninan Thomas, used with permission as stated by the site owner. They are not free to reuse.
 - `song.mp3` is "Aasamalli" by Saurav Srisan and Tanisha Gnanavel, used under a licence held by the site owner. It is not free to reuse.
 - The dance steps are recorded human movement from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu).
 - The puppy's voice is computer made, with the Kokoro voice for English and the Piper "meera" voice for Tamil, then raised to sound small.
