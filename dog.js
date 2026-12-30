@@ -1,7 +1,7 @@
 /* The puppy: a small body with bones, thousands of soft hairs, and a mind of its own. */
 import * as THREE from 'three';
 import { height, road, far, SPOT, clamp, lerp, smooth, rnd } from './world.js';
-const V = (...a) => new THREE.Vector3(...a), bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+const V = (...a) => new THREE.Vector3(...a), bytes = s => s, turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export const COATS = { brown: ['Brown', '#7d4524', '#f0d8b8'], honey: ['Honey', '#d68a3a', '#fff1da'], cream: ['Cream', '#f3dfc2', '#fffaf2'], ink: ['Black and white', '#2a2527', '#fbf6ee'] };
 
 export function makeDog({ scene, W, data, small }) {

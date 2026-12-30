@@ -30,7 +30,7 @@ const cover = `float cover(float a){return clamp((a-.5)/max(fwidth(a),.0001)+.5,
 const material = o => new THREE.ShaderMaterial({ ...o, uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: GLSL + o.vertexShader, side: THREE.DoubleSide });
 const instanced = (geo, attrs, n) => { const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); for (const k in attrs) g.setAttribute(k, attrs[k] instanceof THREE.BufferAttribute ? attrs[k] : new THREE.InstancedBufferAttribute(new Float32Array(attrs[k]), attrs[k].length / n)); g.instanceCount = n; return g; };
 const add_ = (g, m, order = 0) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = order; group.add(o); return o; };
-const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const bytes = s => s;
 
 /* ---------- The garden ---------- */
 const HS = 0.62;                                                   // heart size
