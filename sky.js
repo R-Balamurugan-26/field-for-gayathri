@@ -1,40 +1,60 @@
-/* In the air: hot air balloons over the valley, birds that cross the sky together, mist round the waist of the mountains,
+/* In the air: four great birds of the old stories over the field, the valley, the temple and the lake; birds that cross the sky together, mist round the waist of the mountains,
    and a small rainbow in the spray of the waterfall. */
 import * as THREE from 'three';
 import { LAKE } from './world.js';
 
-/* where each balloon hangs: x, height, z, size, colours (0 maroon with a gold heart, 1 green and gold, 2 sunset, 3 blue and white) */
-const BALLOONS = [[-34, 40, -78, 5.6, 0], [-52, 50, 128, 6.4, 1], [78, 60, 150, 6.0, 2], [2, 72, 214, 6.6, 0], [92, 48, 40, 5.6, 3]];
+/* the four great birds. Each circles round a place: x, height, z, how wide the circle; then its size, how fast (below 0: the other way round), where it begins; 0; its colours (0 gold, 1 white, 2 peacock blue, 3 crimson) */
+const BIRDS = [[-4, 38, -6, 50, 13.5, .115, 2.6, 0, 0], [0, 46, 78, 56, 14.5, -.095, .6, 0, 1], [-46, 60, 150, 60, 15.5, .088, 4.4, 0, 2], [26, 42, 222, 46, 13.8, -.110, 1.2, 0, 3]];
 
 export function makeSky({ W, small }) {
   const { material, inst, put } = W, S = {}; let s0 = 40127; const rnd = (a = 0, b = 1) => { s0 = (s0 * 16807) % 2147483647; return a + (b - a) * s0 / 2147483647; };
 
-  /* ---- balloons ---- */
-  { const P = [], N = [], K = [], I = [], seg = small ? 32 : 64, R = [[.17, -1.30], [.24, -1.18], [.42, -.97], [.62, -.74], [.80, -.48], [.93, -.20], [.995, .08], [.97, .34], [.86, .60], [.67, .80], [.42, .94], [.18, .995], [.001, 1.01]];
-    R.forEach(([r, y], j) => { const a = R[Math.max(0, j - 1)], b = R[Math.min(R.length - 1, j + 1)], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty); for (let i = 0; i <= seg; i++) { const g = i / seg * 6.28319; P.push(Math.sin(g) * r, y, Math.cos(g) * r); N.push(Math.sin(g) * ty / l, -tx / l, Math.cos(g) * ty / l); K.push(0); } });
-    for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + seg + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
-    const add = (g, x, y, z, k) => { g.translate(x, y, z); const o = P.length / 3; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) K.push(k); for (const i of g.index.array) I.push(i + o); };
-    add(new THREE.BoxGeometry(.21, .17, .21), 0, -1.80, 0, 1); add(new THREE.BoxGeometry(.235, .03, .235), 0, -1.71, 0, 2);
-    for (const x of [-1, 1]) for (const z of [-1, 1]) { const g = new THREE.BoxGeometry(.007, .43, .007); g.rotateX(z * .06); g.rotateZ(-x * .06); add(g, x * .112, -1.50, z * .112, 2); }
-    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); b.setAttribute('aK', new THREE.Float32BufferAttribute(K, 1)); b.setIndex(I);
-    const L = small ? BALLOONS.slice(0, 4) : BALLOONS;
-    S.balloons = put(inst(b, { aAt: L.flatMap(l => l.slice(0, 4)), aC: L.map(l => l[4]) }, L.length), material({ side: THREE.DoubleSide,
-      vertexShader: `attribute float aK;attribute vec4 aAt;attribute float aC;varying vec3 vW,vN,q;varying float vK,vC;
-        void main(){float s=aAt.x*.37+aAt.z*.11;q=position;vK=aK;vC=aC;float a=uT*.018+s,sw=.030*sin(uT*.33+s);mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a)),t=mat2(cos(sw),sin(sw),-sin(sw),cos(sw));vec3 p=position;p.xz=r*p.xz;p.xy=t*p.xy;vN=normal;vN.xz=r*vN.xz;vN.xy=t*vN.xy;
-          vec3 c=aAt.xyz+vec3(13.*sin(uT*.0125+s),2.4*sin(uT*.07+s*2.)+1.1*sin(uT*.19+s),11.*sin(uT*.0098+s*1.7));vW=c+p*aAt.w;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
-      fragmentShader: `varying vec3 vW,vN,q;varying float vK,vC;
-        float heart(vec2 p){p.y-=.05;p.x=abs(p.x)*1.05;float y=p.y*1.0-sqrt(max(p.x,0.))*.42;return length(vec2(p.x,y))-.42;}
-        void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);vec3 c;float g=atan(q.x,q.z)/6.28319,fire=smoothstep(.62,.95,sin(uT*.42+vC*2.6+vW.x*.01))*(.85+.15*sin(uT*31.));
-          if(vK<.5){float u=g*16.,f=fract(u),e=abs(f-.5)*2.;vec3 t=normalize(vec3(cos(atan(vN.x,vN.z)),0.,-sin(atan(vN.x,vN.z))));n=normalize(n+t*(f-.5)*.62);
-            vec3 A=vC<.5?vec3(.250,.012,.030):vC<1.5?vec3(.010,.135,.060):vC<2.5?vec3(.86,.20,.035):vec3(.035,.12,.30),B=vC<.5?vec3(.62,.36,.085):vC<1.5?vec3(.58,.37,.10):vC<2.5?vec3(.95,.62,.10):vec3(.60,.60,.57);
-            float alt=step(.5,fract(u*.5));c=vC<.5?A:mix(A,B,alt);if(vC>1.5&&vC<2.5)c=mix(vec3(.34,.030,.075),mix(vec3(.55,.13,.030),vec3(.62,.38,.085),smoothstep(.0,.75,q.y)),smoothstep(-.9,.1,q.y+.10*(1.-e)));
-            float zz=abs(fract(u)-.5)*.16;float band=smoothstep(.012,.0,abs(q.y+.52-zz)-.030)+smoothstep(.012,0.,abs(q.y-.70+zz)-.026);c=mix(c,B,min(band,1.)*step(vC,1.5));
-            if(vC<.5){vec2 h=vec2((fract(g*2.+.5)-.5)*3.1416,q.y-.10)*1.25;c=mix(c,B,smoothstep(.02,-.02,heart(h)));}
-            c*=1.-.42*smoothstep(.86,1.,e);c*=.90+.16*noise(vec2(u*3.,q.y*9.));c*=1.-.22*smoothstep(.03,.0,abs(fract(q.y*4.)-.5));c*=mix(.62,1.,smoothstep(-1.28,-.95,q.y));}
-          else c=vK<1.5?vec3(.20,.105,.042)*(.72+.45*step(.5,fract(q.y*46.+floor((q.x+q.z)*60.)*.5))):vec3(.09,.045,.02);
-          if(dot(n,v)<0.)n=-n;float l=max(dot(n,uLit),0.),thru=vK<.5?pow(max(dot(-v,uSun),0.),2.)*.55+.10:0.;vec3 o=c*(uAmb*skyR(n)*mix(.62,1.05,smoothstep(-.8,.7,n.y))+uSunC*(l*l*.35+l*.72+thru));
-          if(vK<.5)o+=c*vec3(3.0,1.35,.45)*fire*(.10+1.15*uNight)*smoothstep(1.05,-1.25,q.y)+c*vec3(.9,.42,.15)*uNight*.35;
-          float d=length(vW-cameraPosition);vec3 a=air(o,vW);gl_FragColor=vec4(mix(a,o,.35*uNight),1.);}` })); }
+  /* ---- the great birds of the old stories: wings as wide as a house, a crest, a tail of long plumes with eyes in them, and stardust behind them ---- */
+  { const P = [], N = [], K = [], A = [], I = [], s = Math.sin, c = Math.cos, V3 = (...a) => new THREE.Vector3(...a);
+    const put_ = (pp, ii, k, uv) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setIndex(ii); g.computeVertexNormals(); const o = P.length / 3; P.push(...pp); N.push(...g.attributes.normal.array); for (let i = 0; i < pp.length / 3; i++) { K.push(k); A.push(uv[i * 3], uv[i * 3 + 1], uv[i * 3 + 2]); } for (const i of ii) I.push(i + o); };
+    /* one feather: root, direction in the plane of the wing, length, width; it is hollow and pointed */
+    const feather = (x, y, z, dx, dz, L, w, k, id, n = small ? 4 : 7, sag = .05) => { const l = Math.hypot(dx, dz); dx /= l; dz /= l; const pp = [], uv = [], ii = []; for (let i = 0; i <= n; i++) { const u = i / n, h = w * Math.pow(Math.max(0, s(Math.PI * Math.pow(.08 + .92 * u, .62))), .55) * (i === n ? .05 : 1); for (const a of [-1, 0, 1]) { pp.push(x + dx * L * u - dz * h * a, y + (a ? 0 : w * .16) - sag * L * u * u, z + dz * L * u + dx * h * a); uv.push(u, a, id); } } for (let i = 0; i < n; i++) for (let a = 0; a < 2; a++) { const o = i * 3 + a; ii.push(o, o + 3, o + 1, o + 1, o + 3, o + 4); } put_(pp, ii, k, uv); };
+    const tube = (pts, rad, k, id) => { const cu = new THREE.CatmullRomCurve3(pts), n = small ? 12 : 26, m = small ? 7 : 14, g = new THREE.TubeGeometry(cu, n, 1, m), q = g.attributes.position, pp = [], uv = []; for (let i = 0; i <= n; i++) { const o = cu.getPointAt(i / n), r = rad(i / n); for (let j = 0; j <= m; j++) { const e = i * (m + 1) + j; pp.push(o.x + (q.getX(e) - o.x) * r, o.y + (q.getY(e) - o.y) * r, o.z + (q.getZ(e) - o.z) * r); uv.push(i / n, j / m * 2 - 1, id); } } put_(pp, [...g.index.array], k, uv); };
+    /* body, neck and head in one skin */
+    tube([V3(0, -.01, -.44), V3(0, 0, -.22), V3(0, 0, .02), V3(0, .03, .22), V3(0, .10, .36), V3(0, .19, .46), V3(0, .235, .55), V3(0, .235, .625)], u => u < .5 ? .012 + .108 * Math.pow(s(Math.PI * Math.min(1, u * 1.35 + .02)), .8) : Math.max(.004, .030 + .062 * Math.pow(1 - (u - .5) / .5, 1.7) + .014 * Math.exp(-Math.pow((u - .90) / .055, 2)) - (u > .95 ? (u - .95) * .85 : 0)), 0, 0);
+    tube([V3(0, .236, .605), V3(0, .238, .660), V3(0, .222, .708), V3(0, .196, .728)], u => .0195 * (1 - u) + .0015, 4, 0);
+    for (const a of [-1, 1]) { const g = new THREE.SphereGeometry(.0088, 8, 6).translate(a * .0285, .247, .588); put_([...g.attributes.position.array], [...g.index.array], 5, new Array(g.attributes.position.count * 3).fill(0)); }
+    for (let i = 0; i < 5; i++) { const t = i - 2; { const pp = [], uv = [], ii = [], n = 9; for (let j = 0; j <= n; j++) { const u = j / n, L = .27 + .05 * (2 - Math.abs(t)), w = .004 + .020 * Math.exp(-Math.pow((u - .86) / .12, 2)); for (const a of [-1, 1]) { pp.push(t * .030 * u + a * w, .262 + L * (.62 * u - .16 * u * u), .575 - L * (.30 * u + .75 * u * u)); uv.push(u, a, .3 + i * .1); } } for (let j = 0; j < n; j++) { const o = j * 2; ii.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); } put_(pp, ii, 6, uv); } }
+    for (const a of [-1, 1]) {
+      const nS = small ? 9 : 15, nP = small ? 8 : 12; for (let i = 0; i < nS; i++) { const u = i / (nS - 1); feather(a * (.055 + .40 * u), -.006 - .001 * i, .035 + .05 * s(u * 2.4), a * (.02 + .16 * u), -1, .36 + .05 * s(u * 3.1), .030, 2, .1 + u * .3); }
+      for (let i = 0; i < nP; i++) { const u = i / (nP - 1), g = .20 + 1.12 * u; feather(a * (.455 + .20 * u), -.010 + .0012 * i, .085 - .015 * u, a * s(g), -c(g), .44 + .16 * s(.6 + u * 2.1), .030 - .006 * u, 2, .45 + u * .5, undefined, .03); }
+      for (const [y, L, m, z0] of [[.010, .20, small ? 10 : 18, .070], [.020, .125, small ? 11 : 20, .085], [.028, .075, small ? 12 : 22, .097]]) for (let i = 0; i < m; i++) { const u = i / (m - 1); feather(a * (.045 + .60 * u), y, z0 + .040 * s(u * 2.6) - .02 * u, a * (.04 + .75 * u * u), -1, L * (1 - .25 * u), .024, 1, u, small ? 3 : 4, .02); }
+      tube([V3(a * .03, .012, .105), V3(a * .24, .018, .150), V3(a * .46, .016, .135), V3(a * .66, .008, .085), V3(a * .80, 0, .02)], u => .026 * (1 - .8 * u), 1, .5);
+    }
+    /* the tail: long plumes, each with an eye near its end, and short ones over them */
+    const nT = small ? 7 : 11; for (let i = 0; i < nT; i++) { const t = (i / (nT - 1) - .5) * 2, L = 2.75 - .85 * Math.abs(t), n = small ? 14 : 26, pp = [], uv = [], ii = []; for (let j = 0; j <= n; j++) { const u = j / n, w = .010 + .016 * u + .058 * Math.exp(-Math.pow((u - .90) / .062, 2)) * (j === n ? .1 : 1); for (const a of [-1, 0, 1]) { pp.push(t * (.022 + .56 * Math.pow(u, 1.3)) + a * w, -.012 + (a ? 0 : .006) - .02 * Math.abs(t), -.36 - L * u); uv.push(u, a, i / nT); } } for (let j = 0; j < n; j++) for (let a = 0; a < 2; a++) { const o = j * 3 + a; ii.push(o, o + 3, o + 1, o + 1, o + 3, o + 4); } put_(pp, ii, 3, uv); }
+    for (let i = 0; i < 9; i++) { const t = (i - 4) / 4; feather(t * .03, .010, -.30, t * .42, -1, .42 - .08 * Math.abs(t), .032, 2, .2 + i * .05); }
+    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); b.setAttribute('aK', new THREE.Float32BufferAttribute(K, 1)); b.setAttribute('aU', new THREE.Float32BufferAttribute(A, 3)); b.setIndex(I);
+    const FLY = `vec3 way(float t,vec4 a,vec4 q){float g=t*q.y+q.z;return vec3(a.x+sin(g)*a.w+.16*a.w*sin(g*2.+1.),a.y+q.x*.36*sin(g*1.7+q.z)+1.6*sin(t*.31+q.z),a.z+cos(g)*a.w*.86);}`;
+    const L = BIRDS, at = L.flatMap(l => l.slice(0, 4)), aq = L.flatMap(l => l.slice(4, 8)), ac = L.map(l => l[8]);
+    S.birds = put(inst(b, { aAt: at, aQ: aq, aC: ac }, L.length), material({ side: THREE.DoubleSide, vertexShader: `attribute float aK,aC;attribute vec3 aU;attribute vec4 aAt,aQ;varying vec3 vW,vN,vU;varying float vK,vC;${FLY}
+        void main(){vK=aK;vC=aC;vU=aU;float S=aQ.x,sg=aQ.y<0.?-1.:1.;vec3 c0=way(uT,aAt,aQ),c1=way(uT+.35,aAt,aQ),f=normalize(c1-c0);float cy=uT*.42+aC*1.7,beat=smoothstep(-.35,.35,sin(cy*.55)),ph=uT*2.05+aC*2.4;
+          vec3 p=position,n=normal;float ax=abs(p.x),sx=sign(p.x);bool wing=aK>.5&&aK<2.5&&p.z>-.55&&ax>.04;
+          if(wing){float a1=mix(.16,.50*sin(ph)+.12,beat),a2=mix(-.04,.62*sin(ph-.95)-.06,beat),j=.44,w=smoothstep(.04,.16,ax);a1*=w;float x=ax-.04;vec2 o=x<j?x*vec2(cos(a1),sin(a1)):j*vec2(cos(a1),sin(a1))+(x-j)*vec2(cos(a2),sin(a2));float a=x<j?a1:a2;p.x=sx*(.04+o.x-p.y*sin(a));p.y=o.y+p.y*cos(a);n.xy=vec2(n.x*cos(a)-sx*n.y*sin(a),sx*n.x*sin(a)+n.y*cos(a));p.z-=.05*beat*cos(ph)*x;}
+          if(aK>2.5&&aK<3.5){float u=aU.x;p.y+=u*(.16*sin(uT*1.15-u*3.4+aU.z*2.)+.05*sin(uT*2.3-u*7.+aU.z*9.));p.x+=u*.13*sin(uT*.85-u*2.6+aU.z*3.);p.y-=.10*u*u;}
+          if(aK>5.5){p.x+=aU.x*aU.x*.03*sin(uT*2.1+aU.z*9.);}p.y-=.035*beat*sin(ph);
+          vec3 r=normalize(cross(vec3(0.,1.,0.),f)),u=cross(f,r);float bk=-sg*(.30+.10*sin(uT*.27+aC));vec3 r2=r*cos(bk)+u*sin(bk),u2=u*cos(bk)-r*sin(bk);float near=smoothstep(11.,28.,length(c0-cameraPosition));vec3 q=r2*p.x+u2*p.y+f*p.z;vN=r2*n.x+u2*n.y+f*n.z;vW=c0+q*S*near;gl_Position=near<.02?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(vW,1.);}`,
+      fragmentShader: `varying vec3 vW,vN,vU;varying float vK,vC;
+        void main(){vec3 n=normalize(vN),v=normalize(cameraPosition-vW);if(dot(n,v)<0.)n=-n;float u=vU.x,a=abs(vU.y),k=floor(vK+.5),fr=pow(1.-abs(dot(n,v)),2.);
+          vec3 A=vC<.5?vec3(.80,.30,.040):vC<1.5?vec3(.47,.46,.48):vC<2.5?vec3(.020,.20,.46):vec3(.56,.030,.060),B=vC<.5?vec3(.95,.66,.14):vC<1.5?vec3(.62,.46,.20):vC<2.5?vec3(.03,.52,.42):vec3(.95,.46,.08),T=vC<.5?vec3(.62,.045,.035):vC<1.5?vec3(.36,.50,.78):vC<2.5?vec3(.34,.10,.52):vec3(.36,.012,.10);vec3 c=A,gl=vec3(0.);
+          if(k<.5){float ro=u*46.,cx=abs(fract(vU.y*9.+.5*mod(floor(ro),2.))-.5)*2.,sc=smoothstep(.0,.55,fract(ro)+.45*(1.-cx*cx)-.25);c=mix(A,B,smoothstep(.45,.95,u))*(.72+.45*sc);}
+          else if(k<1.5){c=mix(B,A,smoothstep(.0,.9,u))*(.80+.30*smoothstep(1.,.2,a));c*=.72+.5*smoothstep(.98,.55,u);}
+          else if(k<2.5){float bar=smoothstep(.35,.65,sin(u*26.+vU.z*9.)*.5+.5);c=mix(A,T,smoothstep(.35,1.,u));c=mix(c,B,(1.-smoothstep(.05,.14,a))*.8);c*=.80+.24*bar;c=mix(c,B*1.15,smoothstep(.80,.97,u)*.7);gl=B*smoothstep(.72,1.,u)*.22;}
+          else if(k<3.5){vec2 e=vec2((u-.90)/.075,vU.y*.86);float r=length(e);c=mix(T,B,smoothstep(.1,.8,u)*.8);c*=.75+.35*sin(u*150.)*(1.-a*.4);if(u>.80){vec3 ey=r<.30?vec3(.02,.02,.16):r<.52?vec3(.02,.42,.52):r<.74?vec3(.86,.52,.08):mix(B,T,.4);c=mix(c,ey,smoothstep(1.05,.92,r));gl+=(r<.52?vec3(.05,.55,.75):vec3(.95,.55,.12))*smoothstep(1.,.3,r)*.55;}gl+=B*.10*u;}
+          else if(k<4.5)c=vec3(.62,.38,.08);else if(k<5.5){c=vec3(.03,.012,.005);gl=vec3(1.,.52,.10)*1.1*fr;}
+          else {c=mix(A,B,u);gl=mix(B,vec3(.1,.6,.8),step(.35,1.-a)*step(.78,u))*smoothstep(.6,.95,u)*.7;}
+          vec3 ir=.5+.5*cos(6.283*(dot(n,v)*1.15+vC*.23+u*.35)+vec3(0.,2.1,4.2));c=mix(c,c*(.55+1.1*ir),.42*(k<3.6?1.:0.));
+          float l=max(dot(n,uLit),0.),back=pow(max(dot(-v,uSun),0.),3.);vec3 o=c*(uAmb*skyR(n)*1.05+uSunC*(l*.95+.14+(k>.5&&k<3.6?1.:.2)*(1.1*back+.22*max(dot(-n,uLit),0.))));o+=uSunC*min(shine(n,v,uLit,.42),1.5)*.5+fr*(uAmb*.5+B*uSunC*.10);
+          float pulse=.80+.20*sin(uT*1.3+vC*2.+u*4.);o+=gl*pulse*(.55+1.9*uNight)+c*vec3(1.25,.95,.75)*uNight*(.34+.5*fr);float d=length(vW-cameraPosition);vec3 far_=air(o,vW);gl_FragColor=vec4(mix(far_,o,.30+.35*uNight),1.);}` }));
+    /* stardust that stays for a while where they have flown */
+    const nd = small ? 30 : 90, dA = [], dQ = [], dS = [], dC = []; L.forEach(l => { for (let i = 0; i < nd; i++) { dA.push(...l.slice(0, 4)); dQ.push(...l.slice(4, 8)); dS.push(rnd(), rnd(-1, 1), rnd(-1, 1), rnd()); dC.push(l[8]); } });
+    S.dust = put(inst(new THREE.PlaneGeometry(2, 2), { aAt: dA, aQ: dQ, aS: dS, aC: dC }, dC.length), material({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `attribute vec4 aAt,aQ,aS;attribute float aC;varying vec2 q;varying float k,vC;${FLY}void main(){q=position.xy;vC=aC;float age=fract(aS.x+uT*(.075+.03*aS.w)),t=uT-1.0-age*9.;vec3 p=way(t,aAt,aQ);p+=vec3(aS.y,aS.z*.5-.5*age*1.2,aS.w*2.-1.)*aQ.x*(.12+.30*age)+vec3(sin(uT*.8+aS.x*40.),0.,cos(uT*.7+aS.x*50.))*.5;k=smoothstep(0.,.06,age)*pow(1.-age,1.6)*(.35+.65*pow(.5+.5*sin(uT*5.+aS.w*60.),2.))*smoothstep(6.,16.,length(p-cameraPosition));vec4 v=viewMatrix*vec4(p,1.);v.xy+=position.xy*(.16+.34*aS.w*aS.w)*(aQ.x*.13);gl_Position=k<.01?vec4(2.,2.,2.,1.):projectionMatrix*v;}`,
+      fragmentShader: `varying vec2 q;varying float k,vC;void main(){float d=length(q);vec3 c=vC<.5?vec3(1.,.62,.20):vC<1.5?vec3(.80,.88,1.):vC<2.5?vec3(.20,.85,.90):vec3(1.,.42,.22);float st=exp(-abs(q.x)*14.)*exp(-abs(q.y)*3.)+exp(-abs(q.y)*14.)*exp(-abs(q.x)*3.);gl_FragColor=vec4(c*k*(exp(-d*d*9.)*1.1+st*.7)*smoothstep(1.,.6,d)*(.7+.7*uNight),1.);}` }), 6); }
 
   /* ---- a flock on its way home, in a loose V ---- */
   { const n = small ? 13 : 19, a = []; for (let i = 0; i < n; i++) { const k = Math.ceil(i / 2), d = i % 2 ? 1 : -1; a.push(d * k * 2.7 + rnd(-.5, .5), rnd(-.7, .7), -k * 2.3 + rnd(-.6, .6), rnd()); }

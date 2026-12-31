@@ -15,10 +15,11 @@ A 3D flower field to walk, run, sing and dance in, with snowy mountains, a road,
 - **How her pallu, hair, earrings and hem move:** `cloth.js`; `drag` is how much the air holds them, `keep` how firmly they hold their shape.
 - **The royal bird and its letters to Ammu:** the `LETTERS` list at the top of `dove.js`: what is written, the question, the answers she can tap and what comes back. `FIRST` and `GAP` say when it comes. Her answers stay on her screen and are not sent to anyone.
 - **The hidden palace and the statue:** `palace.js`; what is carved on the statue is `CARVED` at its top. The clues are `hunt`, `warm`, `gate` and `statue` in `WORDS` at the top of `play.js`. Where it stands is `KING` in `world.js`.
+- **The ten places in the temple:** the `PLACES` list at the top of `palace.js`: name, what is said, and where. The words at the end are `explore`, `feast` and `feast2` in `play.js`.
 - **The twirl:** `twirl.js`: how many turns, how the saree opens, and the five camera shots.
 - **Her emotions:** the `MOODS` list at the top of `moods.js`: name on the button, how long it lasts, and what her face does.
 - **Rain, rainbow, egrets, sunflowers, lavender, tulips:** `extras.js`.
-- **Balloons, the flock, the mist on the mountains and the bow at the waterfall:** `sky.js`; the balloons are the list at its top.
+- **The great birds, the flock, the mist on the mountains and the bow at the waterfall:** `sky.js`; `BIRDS` at its top says where each circles, how big it is and its colours.
 - **The Thar's number plate:** `name: 'GAYU'` in `play.js`. The inside of the car, as she sees it, is `cabin.js`.
 - The `.bin` files are the 3D shapes and movements, packed small. They are not meant to be edited by hand.
 
