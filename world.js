@@ -10,7 +10,7 @@ export const far = (x, z) => { const [a, b] = SPOT.lake, k = clamp((x * a + z * 
 export const road = z => 1.5 + 16 * Math.sin((z - 12) * .030) * smooth(12, 70, z) + 26 * smooth(90, 190, z);
 export const offRoad = (x, z) => z < 9 || z > 199 ? Math.hypot(x - road(clamp(z, 9, 199)), z - clamp(z, 9, 199)) : Math.abs(x - road(z)) * .88;
 const hash = (x, y) => { const f = v => v - Math.floor(v); let a = f(x * .1031), b = f(y * .1031), c = f(x * .1031); const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return f((a + b) * c); };
-const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
+export const noise = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
 // the peaks stand only where nobody walks, so only this copy knows them
 let PK = null; export const carve = (w, h, d) => { PK = { w, h, d }; };
 export function peaks(x, z, q = far(x, z)) {
@@ -105,7 +105,7 @@ export function makeWorld({ scene, small, U, maps, renderer }) {
         float ld=length(p-MERE)+1.6*(noise(p*.35)-.5);c=mix(c,mix(vec3(.21,.18,.14),vec3(.36,.32,.27),f)*(.7+.5*noise(p*2.6)),smoothstep(${(SPOT.lakeR + 4.4).toFixed(1)},${(SPOT.lakeR + 1.2).toFixed(1)},ld));
         // drifts of flowers, seen from far away as colour
         float hill=ss(16.,34.,w.y);float far_=smoothstep(14.,38.,d),k=noise(p*.075+4.),dn=smoothstep(.40,.72,noise(p*.13+11.))*(1.-pt);vec3 fl=k<.36?vec3(.95,.50,.10):k<.48?vec3(.92,.90,.84):k<.60?vec3(.90,.22,.38):k<.74?vec3(.42,.20,.75):vec3(.95,.45,.12);{float q1=noise(p*6.5),q2=noise(p*2.3+5.);float near2=smoothstep(110.,45.,d);float sp=mix(.42,smoothstep(.50,.66,q1),near2)*smoothstep(.30,.62,q2);c=mix(c,fl*.50*(.75+.5*f),far_*dn*sp*.62*(1.-hill));c*=mix(1.,.72+.56*noise(p*vec2(1.7,2.2)),far_*.6*(1.-pt)*(1.-hill));}
-        float l;
+        float l,wetF=0.;
         // the slopes: forest, then rock, then snow
         float cliff=smoothstep(.80,.62,nn.y);float up=max(hill,cliff*smoothstep(${LAKE.toFixed(2)}+.1,${LAKE.toFixed(2)}+2.2,w.y));if(up>.01){
           float e=.9+.0035*d;float wl=smoothstep(.72,.45,nn.y);vec2 rp=mix(p,vec2(p.x*.92-p.y*.38,w.y*1.25),wl);float a=fbm(p*.055),b0=fbm(rp*.30),bx=fbm((rp+vec2(e,0.))*.30),bz=fbm((rp+vec2(0.,e))*.30);vec3 bn=normalize(nn+vec3(b0-bx,0.,b0-bz)*(1.5/e)*.9*up);
@@ -113,6 +113,10 @@ export function makeWorld({ scene, small, U, maps, renderer }) {
           float tr=noise(p*.42)*.55+noise(p*1.1)*.45;vec3 wood=mix(vec3(.018,.040,.018),vec3(.075,.115,.035),tr)*(.7+.5*a);float line=52.+34.*(a-.45)*2.;
           vec3 m=mix(wood,mix(vec3(.13,.15,.055),vec3(.22,.21,.10),b0),ss(line-14.,line+4.,w.y));m=mix(m,rock,max(ss(line+2.,line+26.,w.y)*.85,smoothstep(.76,.58,bn.y)));
           float sn=ss(74.,112.,w.y+(a-.5)*64.+(bn.y-.62)*44.)*smoothstep(.36,.60,bn.y+.10*b0);{vec2 tu=wl>.5?vec2(p.x*.92-p.y*.38,w.y):p;vec3 k1=texture2D(tRo,tu*.021).rgb,k2=texture2D(tRo,tu*.083+.3).rgb,q1=texture2D(tRn,tu*.021).rgb,q2=texture2D(tRn,tu*.083+.3).rgb;float ro=max(ss(line+2.,line+26.,w.y)*.85,smoothstep(.76,.58,bn.y));m*=mix(vec3(1.),pow(k1/.175*k2/.175,vec3(.42)),ro*.85);vec2 bb=((q1.xy-.5)*1.3+(q2.xy-.5)*.8*smoothstep(260.,60.,d))*ro;bn=normalize(bn+(wl>.5?vec3(.92*bb.x,bb.y*.8,-.38*bb.x):vec3(-bb.x,0.,bb.y))*.8);sn*=mix(1.,smoothstep(.15,.55,q1.b+.25*b0),.65);}
+          {vec2 fv=p-vec2(38.32,262.91);if(dot(fv,fv)<1600.){float s=abs(dot(fv,vec2(.966,-.26)))+2.6*(noise(vec2(w.y*.35,dot(fv,vec2(.966,-.26))*.5))-.5),near_=smoothstep(40.,28.,length(fv))*max(wl,.35);
+            float ledge=smoothstep(.55,.80,noise(vec2(u2*.10,w.y*.62+1.6*noise(vec2(u2*.16,2.)))));m*=mix(1.,mix(.50,1.12,ledge),near_*.75);
+            float green=smoothstep(.46,.70,noise(vec2(u2*.55,w.y*.42))*.6+noise(vec2(u2*1.7,w.y*1.3))*.4+.16*smoothstep(12.,4.,s))*smoothstep(19.,5.,s);m=mix(m,mix(vec3(.026,.052,.014),vec3(.095,.140,.030),b0)*(.75+.6*ledge),near_*green*.85);
+            wetF=near_*smoothstep(6.2,2.6,s);m*=1.-.52*wetF;}}
           m=mix(m,vec3(.50,.54,.64)*(.82+.26*b0),sn);
           c=mix(c,m,up);nn=normalize(mix(nn,bn,up));}
         // the great mountains: carved by rivers, lit and shadowed by the true sun
@@ -120,14 +124,14 @@ export function makeWorld({ scene, small, U, maps, renderer }) {
           vec3 r1=mix(texture2D(tRo,p*.024).rgb,texture2D(tRo,side2*vec2(.026,.034)).rgb,wl2),r2=mix(texture2D(tRo,p*.11+.3).rgb,texture2D(tRo,side2*vec2(.10,.13)+.4).rgb,wl2);vec2 q1=mix(texture2D(tRn,p*.024).rg,texture2D(tRn,side2*vec2(.026,.034)).rg,wl2)-.5,q2=mix(texture2D(tRn,p*.11+.3).rg,texture2D(tRn,side2*vec2(.10,.13)+.4).rg,wl2)-.5;
           float a1=noise(p*.018)*.6+noise(p*.05)*.4,a2=noise(p*.16)*.5+noise(p*.42)*.5;float bed2=noise(vec2(w.y*.11+a1*5.,(p.x+p.y)*.006))*.6+noise(vec2(w.y*.37+a1*9.,p.x*.01))*.4;vec3 ro=mix(vec3(.105,.098,.104),vec3(.235,.205,.185),bed2)*(r1/.185)*mix(vec3(1.),r2/.185,.55)*.92;ro=mix(ro,vec3(.265,.245,.225)*(.7+.6*a2),smoothstep(.42,.8,mb.b)*smoothstep(.50,.70,mn2.y)*.6);
           float line2=58.+44.*(a1-.5)+18.*(a2-.5);float tr2=noise(p*.55)*.5+noise(p*1.4)*.5;vec3 wd=mix(vec3(.014,.030,.016),vec3(.052,.080,.030),tr2)*(.55+.9*a2);vec3 gr2=mix(vec3(.070,.088,.028),vec3(.150,.150,.062),a2)*(.75+.5*tr2);float gs2=smoothstep(.60,.76,mn2.y+.10*(a2-.5));
-          vec3 m2=mix(ro,mix(wd,gr2,ss(line2-10.,line2+6.,w.y)),gs2*(1.-ss(line2+16.,line2+52.,w.y)));float sn2=smoothstep(.25,.65,mb.g+.35*(a2-.5)+.25*(r1.g-.2));m2=mix(m2,vec3(.62,.66,.76)*(.90+.16*a2),sn2);vec2 bb2=(q1*1.2+q2*.9*smoothstep(420.,90.,d))*(1.-sn2*.7)*(1.-gs2*.5);mn2=normalize(mn2+(wl2>.5?vec3(bb2.x*.7,bb2.y*.8,bb2.x*.7):vec3(bb2.x,0.,bb2.y)));
+          vec3 m2=mix(ro,mix(wd,gr2,ss(line2-10.,line2+6.,w.y)),gs2*(1.-ss(line2+16.,line2+52.,w.y)));float sn2=smoothstep(.25,.65,mb.g+.35*(a2-.5)+.25*(r1.g-.2));m2*=mix(.62,1.10,smoothstep(.35,.95,ma.b))*mix(1.,.80,smoothstep(.30,.75,noise(vec2(p.x*.045-p.y*.03,w.y*.05)))*(1.-gs2));m2=mix(m2,vec3(.80,.84,.94)*(.88+.18*a2),sn2);vec2 bb2=(q1*1.2+q2*.9*smoothstep(420.,90.,d))*(1.-sn2*.7)*(1.-gs2*.5);mn2=normalize(mn2+(wl2>.5?vec3(bb2.x*.7,bb2.y*.8,bb2.x*.7):vec3(bb2.x,0.,bb2.y)));
           c=mix(c,m2,gk);nn=normalize(mix(nn,mn2,gk));up=max(up,gk);shM=mix(1.,mix(mb.r,1.,uNight),gk);aoM=mix(1.,ma.b*1.12,gk);cave=mix(cave,1.,gk);}
         l=max(dot(nn,uLit),0.)*shM;float cs=max(exp(-dot(p-uHer.xz,p-uHer.xz)*7.)*.42,under(p)*.75),sh=d<190.?litF(w,.05):1.;
         vec3 sky=uAmb*skyR(nn)*(1.02+.55*up*(nn.y*.5+.5))*cave*aoM;
         // dry earth scatters light, damp earth, wet stone and packed snow give it back
         vec3 ve=normalize(cameraPosition-w);float lum=dot(c,vec3(.3,.59,.11)),dew=smoothstep(.50,.74,noise(p*.33+2.)*.7+noise(p*1.9)*.3)*pt,wetE=max(smoothstep(${(WATER + .20).toFixed(3)},${(WATER + .02).toFixed(3)},w.y+.05*(f-.5))*step(pd,${(SPOT.pondR + 2).toFixed(1)})*(1.-drown),smoothstep(${(SPOT.lakeR + 3.4).toFixed(1)},${(SPOT.lakeR + 1.4).toFixed(1)},ld));
-        float ro=mix(.96,.80-.22*smoothstep(.12,.30,lum),pt);ro=mix(ro,.46,dew*.75);ro=mix(ro,mix(.62,.50,smoothstep(.45,.62,c.b)),up);ro=mix(ro,.26,wetE);c*=1.-.30*dew*fine-.22*wetE;
-        vec3 gl=uSunC*min(shine(nn,ve,uLit,ro),.9)*mix(1.5,2.6,max(up,wetE));if(ro<.60&&d<120.){float fr=.03+.97*pow(1.-max(dot(nn,ve),0.),5.);gl+=min(dome(reflect(-ve,nn)),vec3(1.2))*fr*(.60-ro)*mix(.7,1.5,wetE)*cave;}c=c*(sky+uSunC*(.11*(1.-.5*up)+mix(1.42,mix(.78,1.12,gk),up)*l*sh*(1.+cau)))*(1.-cs)+gl*mix(.35,1.,sh)*mix(fine,1.,max(up,wetE))*(1.-cs)*(1.-drown);gl_FragColor=vec4(air(c,w),1.);}` });
+        wetE=max(wetE,wetF);float ro=mix(.96,.80-.22*smoothstep(.12,.30,lum),pt);ro=mix(ro,.46,dew*.75);ro=mix(ro,mix(.62,.50,smoothstep(.45,.62,c.b)),up);ro=mix(ro,.26,wetE);c*=1.-.30*dew*fine-.22*wetE;
+        vec3 gl=uSunC*min(shine(nn,ve,uLit,ro),.9)*mix(1.5,2.6,max(up,wetE));if(ro<.60&&d<120.){float fr=.03+.97*pow(1.-max(dot(nn,ve),0.),5.);gl+=min(dome(reflect(-ve,nn)),vec3(1.2))*fr*(.60-ro)*mix(.7,1.5,wetE)*cave;}vec3 alb=c;c=c*(sky+uSunC*(.11*(1.-.5*up)+mix(1.42,mix(.78,1.12,gk),up)*l*sh*(1.+cau)))*(1.-cs)+gl*mix(.35,1.,sh)*mix(fine,1.,max(up,wetE))*(1.-cs)*(1.-drown);if(gk>.001){float face=max(dot(nn,normalize(vec3(uSun.x*1.6,.20,uSun.z))),0.),hi=smoothstep(30.,135.,w.y);c+=alb*vec3(1.30,.56,.27)*face*mix(.25,1.05,hi)*gk*mix(.55,1.,shM)*(1.-uNight)*smoothstep(1.25,.2,uDay)*clamp(uSunC.r/2.5,0.,1.);}gl_FragColor=vec4(air(c,w),1.);}` });
     const sheet = (x0, x1, z0, z1, s, skip, skirt) => { const nx = Math.round((x1 - x0) / s), nz = Math.round((z1 - z0) / s), p = new Float32Array((nx + 1) * (nz + 1) * 3), ix = []; let o = 0;
       for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz; p[o++] = x; p[o++] = height(x, z) - (skirt && (!i || !j || i === nx || j === nz) ? 9 : 0); p[o++] = z; }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (x1 - x0) * i / nx, z = z0 + (z1 - z0) * j / nz; if (skip && x > skip[0] && x + s < skip[1] && z > skip[2] && z + s < skip[3]) continue; const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; ix.push(a, c, b, b, c, d); }
@@ -140,7 +144,7 @@ export function makeWorld({ scene, small, U, maps, renderer }) {
 
   /* ---- grass that parts as she walks: fine blades close to her, broader ones behind ---- */
   {
-    const blade = k => { const P = [], I = []; for (let i = 0; i < k; i++) { const y = i / k, w = 1 - .62 * Math.pow(y, 1.7); P.push(-w, y, 0, w, y, 0); } P.push(0, 1, 0); for (let i = 0; i < k - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } I.push(k * 2 - 2, k * 2 - 1, k * 2); const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setIndex(I); return b; };
+    const blade = k => { const P = [], I = []; for (let i = 0; i < k; i++) { const y = i / k, w = 1 - .80 * Math.pow(y, 1.45); P.push(-w, y, 0, w, y, 0); } P.push(0, 1, 0); for (let i = 0; i < k - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } I.push(k * 2 - 2, k * 2 - 1, k * 2); const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); b.setIndex(I); return b; };
     const G = (n, L, hole, k, wide) => { const a = []; for (let i = 0; i < n; i++) a.push(rnd(0, L), rnd(0, L), rnd(), rnd());
       return carpet(blade(k), { aAt: a }, n, L, L < 30 ? 5 : L < 80 ? 6 : 7, .7, hole, material({ side: THREE.DoubleSide, uniforms: { uL: { value: L }, uHole: { value: hole }, uWide: { value: wide } },
       vertexShader: /* glsl */`attribute vec4 aAt;uniform float uL,uHole,uWide;varying vec3 vW,vN;varying vec4 vC;varying vec2 vX;
@@ -148,7 +152,7 @@ export function makeWorld({ scene, small, U, maps, renderer }) {
           vec4 g=gm(w);float pt=g.y,pd=length(w-POND);float keep=smoothstep(.60,1.12,pt+(aAt.w-.5)*.35)*smoothstep(${SPOT.pondR.toFixed(1)},${(SPOT.pondR + .9).toFixed(1)},pd)*smoothstep(1.,.80,e)*smoothstep(.55,.9,length(w-TREE));if(g.x<${(LAKE + .10).toFixed(3)}&&length(w-MERE)<42.)keep=0.;if(uHole>0.)keep*=smoothstep(uHole*.72,uHole,r);
           float tall=noise(w*.16+3.);vec3 root=vec3(w.x,g.x,w.y);float cd=length(root+vec3(0.,.2,0.)-cameraPosition);float stalk=step(.955,aAt.w)*step(.3,tall);float h=(.15+.36*aAt.z*(.35+.65*tall)+.12*cl)*(1.+.75*stalk)*keep*smoothstep(.35,1.5,cd)*(1.-.62*uBed.z*smoothstep(11.,8.,length(w-uBed.xy)));if(h<.03){gl_Position=vec4(2.,2.,2.,1.);return;}
           float a=aAt.w*37.7;vec2 s=vec2(cos(a),sin(a));vec3 view=normalize(cameraPosition-root);vec2 face=normalize(vec2(view.z,-view.x));s=normalize(mix(s,face*sign(dot(s,face)+.001),.45));
-          float y=position.y,wd=(.0062+.0050*aAt.z)*uWide*(1.+e*1.1)*(1.-.45*stalk)*(1.+cd*.028);vec3 p=root;
+          float y=position.y,wd=(.0046+.0052*aAt.z*aAt.z)*uWide*(1.+e*1.1)*(1.-.45*stalk)*(1.+cd*.028);vec3 p=root;
           float gust=noise(w*.12-vec2(uT*.55,uT*.25)),wv=sin(uT*(1.6+aAt.z)+w.x*.8+w.y*.5)*.10+gust*.42-.12;vec2 b=vec2(.85,.45)*wv+(vec2(aAt.z,fract(aAt.w*13.))-.5)*.85+(w-cc)*.9;
           vec2 q=w-uHer.xz;float pr=exp(-dot(q,q)*3.2)*smoothstep(.9,.0,uHer.y-g.x);b+=normalize(q+.001)*pr*1.9+whirl_(q)*1.25;float hh=h*(1.-.55*pr)*(1.-.80*flat_(w));
           float bb=dot(b,b);p.xz+=b*y*y*hh;p.y+=y*hh*(1.-.26*min(bb,2.)*y);vec3 up=normalize(vec3(b.x*y*2.,1.-.4*bb*y,b.y*y*2.)),sd=vec3(s.x,0.,s.y);vN=normalize(cross(sd,up));if(dot(vN,view)<0.)vN=-vN;vN=normalize(vN+sd*position.x*.75+vec3(0.,.55,0.));p.xz+=s*position.x*wd;

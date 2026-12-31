@@ -12,9 +12,11 @@ A 3D flower field to walk, run, sing and dance in, with snowy mountains, a road,
 - **Song:** replace `song.mp3`. `voice.json` holds the singer's voice level for the current song, which moves her lips.
 
 - **The message at the lake:** the `LETTER` lines near the top of `play.js`. They appear in light over the water when she sits on the bench.
+- **How her pallu, hair, earrings and hem move:** `cloth.js`; `drag` is how much the air holds them, `keep` how firmly they hold their shape.
 - **The twirl:** `twirl.js`: how many turns, how the saree opens, and the five camera shots.
 - **Her emotions:** the `MOODS` list at the top of `moods.js`: name on the button, how long it lasts, and what her face does.
 - **Rain, rainbow, egrets, sunflowers, lavender, tulips:** `extras.js`.
+- **Balloons, the flock, the mist on the mountains and the bow at the waterfall:** `sky.js`; the balloons are the list at its top.
 - **The Thar's number plate:** `name: 'GAYU'` in `play.js`. The inside of the car, as she sees it, is `cabin.js`.
 - The `.bin` files are the 3D shapes and movements, packed small. They are not meant to be edited by hand.
 
