@@ -64,8 +64,12 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 .sheet #seek{-webkit-appearance:none;appearance:none;display:block;width:100%;height:36px;min-height:0;margin:0;padding:0;background:none;border-radius:0;cursor:pointer;touch-action:none}
 #seek::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--gold) var(--p,0%),#fff6e433 var(--p,0%))}#seek::-moz-range-track{height:8px;border-radius:9px;background:#fff6e433}#seek::-moz-range-progress{height:8px;border-radius:9px;background:var(--gold)}
 #seek::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:var(--jasmine);box-shadow:0 0 0 2px var(--gold),0 2px 8px #0008}#seek::-moz-range-thumb{width:22px;height:22px;border:2px solid var(--gold);border-radius:50%;background:var(--jasmine)}
+#post{color:#3a1d10;background:radial-gradient(120% 90% at 50% 40%,#fbeecb,#efd7a0 62%,#d9b46c);box-shadow:inset 0 0 0 2px #a8772c,inset 0 0 0 7px #f3dfae,inset 0 0 0 8.5px #a8772c88,0 -10px 40px #0008;height:auto;min-height:44%;max-height:66%;padding:22px 24px calc(18px + env(safe-area-inset-bottom))}
+#post h2{font-size:25px;color:#7c1424;white-space:normal}#paper{flex:1 1 auto;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#a8772c transparent;overscroll-behavior:contain;touch-action:pan-y;font-size:20px;line-height:1.42;text-wrap:pretty}#paper p{margin:0 0 10px;animation:ink .7s both}#paper p:nth-child(2){animation-delay:.35s}#paper b{display:block;font-weight:700;font-size:22px;line-height:1.3;color:#7c1424;margin:4px 0 10px;animation:ink .7s .8s both}#paper small{color:#6b4322;display:flex;align-items:center;gap:10px;font-size:16px;margin-top:8px}#paper i{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;font:700 22px/1 "Baloo Thambi 2",system-ui,sans-serif;padding-top:3px;color:#f6c9a8;background:radial-gradient(circle at 38% 32%,#c23348,#8c1226 58%,#5e0a18);box-shadow:0 2px 5px #3a1d1066,inset 0 0 0 3px #7a0f20}
+@keyframes ink{from{opacity:0;transform:translateY(5px)}}#post button{color:var(--jasmine);background:var(--green);box-shadow:inset 0 0 0 1.5px #a8772c;font-size:17px;padding:9px 18px;min-height:48px}#post .chips{padding:10px 0 0;overflow:visible}
+@media (min-aspect-ratio:1/1){#post{top:50%;bottom:auto;transform:translateY(-50%);right:18px;border-radius:14px;max-height:92%;width:min(430px,44vw);min-height:0;animation:unroll .5s cubic-bezier(.2,.7,.2,1)}}@keyframes unroll{from{opacity:0;clip-path:inset(48% 0)}to{clip-path:inset(0)}}
 #tunes .tools{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}#tunes li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#bubble{position:fixed;left:0;top:0;max-width:min(300px,74vw);background:var(--jasmine);color:var(--ink);border-radius:20px;padding:10px 16px;font-size:17px;line-height:1.35;text-wrap:pretty;box-shadow:0 5px 22px #0006;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;width:max-content}body:has(#tunes:not([hidden])) #bubble{opacity:0;pointer-events:none}#bubble.on{opacity:1}
+#bubble{position:fixed;left:0;top:0;max-width:min(300px,74vw);background:var(--jasmine);color:var(--ink);border-radius:20px;padding:10px 16px;font-size:17px;line-height:1.35;text-wrap:pretty;box-shadow:0 5px 22px #0006;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;width:max-content}body:has(#tunes:not([hidden]),#post:not([hidden])) #bubble{opacity:0;pointer-events:none}#bubble.on{opacity:1}
 #bubble::after{content:"";position:absolute;left:var(--tip,50%);bottom:-8px;width:18px;height:18px;margin-left:-9px;background:inherit;transform:rotate(45deg);border-radius:0 0 4px 0;z-index:-1}
 .bagged #acts,.play.bagged #stick,.play.bagged #near,.play.bagged #say{opacity:0;pointer-events:none}.bagged #acts button{pointer-events:none}
 @media (min-aspect-ratio:1/1){.sheet{left:auto;top:0;height:auto;width:min(400px,46vw);border-radius:22px 0 0 22px;padding-right:calc(16px + env(safe-area-inset-right));box-shadow:-1.5px 0 0 #ffc45a88,-10px 0 40px #0008}@keyframes rise{from{transform:translateX(100%)}}}
@@ -142,6 +146,11 @@ body::before{top:0;transform-origin:top}body::after{bottom:0;transform-origin:bo
 <section class="sheet" id="moods" role="dialog" aria-label="How does she feel?" tabindex="-1" hidden>
   <header><h2>Moods</h2><button class="go">Done</button></header>
   <div class="chips" id="faces"></div>
+</section>
+<section class="sheet" id="post" role="dialog" aria-label="A letter for Ammu" tabindex="-1" hidden>
+  <header><h2>Ammu-ku oru letter</h2><button class="go" type="button">Close</button></header>
+  <div id="paper" aria-live="polite"></div>
+  <div class="chips" id="answers"></div>
 </section>
 <form id="lock">
   <h1>Do you know our number?</h1>
