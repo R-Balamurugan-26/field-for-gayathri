@@ -14,6 +14,7 @@ A 3D flower field to walk, run, sing and dance in, with snowy mountains, a road,
 - **The message at the lake:** the `LETTER` lines near the top of `play.js`. They appear in light over the water when she sits on the bench.
 - **How her pallu, hair, earrings and hem move:** `cloth.js`; `drag` is how much the air holds them, `keep` how firmly they hold their shape.
 - **The royal bird and its letters to Ammu:** the `LETTERS` list at the top of `dove.js`: what is written, the question, the answers she can tap and what comes back. `FIRST` and `GAP` say when it comes. Her answers stay on her screen and are not sent to anyone.
+- **The hidden palace and the statue:** `palace.js`; what is carved on the statue is `CARVED` at its top. The clues are `hunt`, `warm`, `gate` and `statue` in `WORDS` at the top of `play.js`. Where it stands is `KING` in `world.js`.
 - **The twirl:** `twirl.js`: how many turns, how the saree opens, and the five camera shots.
 - **Her emotions:** the `MOODS` list at the top of `moods.js`: name on the button, how long it lasts, and what her face does.
 - **Rain, rainbow, egrets, sunflowers, lavender, tulips:** `extras.js`.
