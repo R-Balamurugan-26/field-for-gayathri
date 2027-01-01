@@ -16,7 +16,7 @@ A 3D flower field to walk, run, sing and dance in, with snowy mountains, a road,
 - **The royal bird and its letters to Ammu:** the `LETTERS` list at the top of `dove.js`: what is written, the question, the answers she can tap and what comes back. `FIRST` and `GAP` say when it comes. Her answers stay on her screen and are not sent to anyone.
 - **The hidden palace and the statue:** `palace.js`; what is carved on the statue is `CARVED` at its top. The clues are `hunt`, `warm`, `gate` and `statue` in `WORDS` at the top of `play.js`. Where it stands is `KING` in `world.js`.
 - **The ten places in the temple:** the `PLACES` list at the top of `palace.js`: name, what is said, and where. The words at the end are `explore`, `feast` and `feast2` in `play.js`.
-- **The tea kadai with then muttai and ellu urundai, the village house with the kolam, the bell tree, the lamps on the pond:** `places.js`; the name on the board is `SIGN` at its top, and what is said there is in `WORDS` and `TOLD` in `play.js`.
+- **The coffee shop with then muttai and ellu urundai, the village house with the kolam, the wish tree (Kanavu maram), the lamps on the pond:** `places.js`; the name on the board is `SIGN` at its top, and what is said there is in `WORDS` and `TOLD` in `play.js`.
 - **Their arms, wrists and fingers (joints, limits and grips):** `hands.js`.
 - **How they drink, eat, draw, ring, float a lamp and pass the time sitting:** `acts.js`; the length of each scene is in `ACTS` at its top.
 - **The twirl:** `twirl.js`: how many turns, how the saree opens, and the five camera shots.

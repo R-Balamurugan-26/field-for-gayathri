@@ -1,12 +1,12 @@
-/* Four small places on the way: a tea kadai, a village house with a thinnai and a kolam that draws itself,
-   the bell tree with a stone seat round it, and lotus lamps that float on the pond. */
+/* Four small places on the way: a coffee shop, a village house with a thinnai and a kolam that draws itself,
+   the wish tree with a stone seat round it, and lotus lamps that float on the pond. */
 import * as THREE from 'three';
 import { SPOT, WATER, height, clamp, lerp, smooth, noise } from './world.js';
 const V = (...a) => new THREE.Vector3(...a), TAU = Math.PI * 2;
 
 /* where they stand; the bare earth under them is drawn in world.js (path) */
 export const TEA = [9.9, 31], HOUSE = [6, 55], KOLAM = [10.35, 55], BELLS = [22, 38];
-export const SIGN = ['அம்மு டீ கடை', 'AMMU TEA KADAI'];
+export const SIGN = ['அம்மு காஃபி ஷாப்', 'AMMU COFFEE SHOP'];
 
 export function makePlaces({ scene, W, U, small, calm }) {
   let s0 = 4417; const rnd = (a = 0, b = 1) => { s0 = (s0 * 16807) % 2147483647; return a + (b - a) * s0 / 2147483647; };
@@ -38,7 +38,7 @@ export function makePlaces({ scene, W, U, small, calm }) {
   const solid = (x, z, r) => W.solids.push([x, z, r]);
   const fires = [], fire = (x, y, z, s, k = 0) => fires.push([x, y, z, s, k]);
 
-  /* ---- the tea kadai ---- */
+  /* ---- the coffee shop ---- */
   { const [X, Z] = TEA, y0 = height(X - .7, Z), g = new THREE.Group(); g.position.set(X, y0, Z); g.rotation.y = -Math.PI / 2; root.add(g);                // its own front is +z, which looks at the road
     const b = builder(), s = builder(), BAM = '#b08a4a', WOOD = '#6e4526', at = (x, z) => [X - z, Z + x];
     for (const [x, z, h] of [[-1.45, .95, 2.15], [1.45, .95, 2.15], [-1.45, -.95, 2.5], [1.45, -.95, 2.5]]) { b.rod([x, -.35, z], [x, h, z], .045, BAM); for (let i = 1; i < 6; i++) b.add(new THREE.TorusGeometry(.046, .007, 5, 12), '#8a6630', b.M(x, i * .4, z, Math.PI / 2)); }
@@ -51,7 +51,7 @@ export function makePlaces({ scene, W, U, small, calm }) {
     // the boiler, the pot with a tap, glasses
     s.turn(-.85, .945, .36, [[0, 0], [.17, 0], [.185, .05], [.185, .40], [.16, .46], [.07, .50], [.065, .56], [0, .58]], '#d08a3a', 28); for (const y of [.06, .22, .40]) s.add(new THREE.TorusGeometry(.187, .008, 6, 28), '#e8b458', s.M(-.85, .945 + y, .36, Math.PI / 2)); s.rod([-.85, 1.02, .53], [-.85, 1.02, .62], .012, '#e8c070'); s.rod([-.85, 1.06, .61], [-.85, .99, .61], .009, '#e8c070');
     s.turn(-.38, .945, .38, [[0, 0], [.10, 0], [.125, .06], [.115, .13], [.13, .15]], '#c8ccd0', 22); s.rod([-.27, 1.06, .38], [-.06, 1.13, .44], .010, '#aab0b6');
-    for (let i = 0; i < 6; i++) { const x = .10 + (i % 3) * .095, z = .36 + (i > 2 ? .10 : 0); s.turn(x, .945, z, [[0, .004], [.024, 0], [.032, .09]], '#dfe8e6', 12); b.turn(x, .949, z, [[0, .001], [.022, .001], [.029, .066], [0, .066]], '#a8683a', 12); }
+    for (let i = 0; i < 6; i++) { const x = .10 + (i % 3) * .095, z = .36 + (i > 2 ? .10 : 0); s.turn(x, .945, z, [[0, .002], [.030, 0], [.040, .022], [.044, .024], [.038, .020]], '#d8a040', 16); s.turn(x, .949, z, [[0, 0], [.021, 0], [.025, .066], [.032, .078], [.029, .078], [.022, .062]], '#e0ac4c', 16); b.turn(x, .949, z, [[0, .066], [.012, .068], [.0235, .064]], '#8a4a1e', 14); }
     // jars of biscuits and murukku, on the counter and the shelves
     const jar = (x, y, z, c, r = .075) => { s.turn(x, y, z, [[0, 0], [r, 0], [r * 1.06, .02], [r * 1.06, .15], [r * .8, .18]], c, 16); b.turn(x, y + .18, z, [[r * .84, 0], [r * .84, .03], [0, .034]], '#c0302a', 16); }; 
     // her favourites: then muttai and ellu urundai, a jar and a plate of each
@@ -167,13 +167,13 @@ export function makePlaces({ scene, W, U, small, calm }) {
     if (drawn >= 0) { const u = (t - drawn) / DRAW; uK.uDraw.value = Math.min(1, u); if (u >= 1) drawn = -1; }
     let rang = 0; if (Math.hypot(cam.x - BELLS[0], cam.z - BELLS[1]) < 60) { for (const b of bells) { if (b.at > 0 && t > b.at) { b.at = -1; b.v += 2.8; rang++; } b.v += (-b.w * 24 - b.v * .75 + .25 * Math.sin(t * .9 + b.a * 3) + gk * 2.2 * Math.sin(t * 3.1 + b.a * 5)) * dt; b.w = clamp(b.w + b.v * dt, -.6, .6); } hang(); }
     lotus.count = lamps.length; lamps.forEach((q, i) => { const k = 1 - Math.exp(-dt * .15 * smooth(0, 5, t - q.at)); q.x += (q.tx - q.x) * k; q.z += (q.tz - q.z) * k; const y = WATER + .012 + .010 * Math.sin(t * 1.3 + q.k), s = smooth(-.3, .2, t - q.at) * 1.2; eu.set(.05 * Math.sin(t * 1.1 + q.k), q.a + t * .06, .05 * Math.cos(t * .9 + q.k)); m4.compose(ps.set(q.x, y, q.z), qu.setFromEuler(eu), sc.setScalar(Math.max(s, .001))); lotus.setMatrixAt(i, m4); at4.setXYZW(F0 + i, q.x, y + .19, q.z, .072 * s / 1.2); at4.setXYZW(F0 + LN + 2 + i, q.x, y, q.z, .30 * s / 1.2); }); if (lamps.length) { lotus.instanceMatrix.needsUpdate = true; at4.needsUpdate = true; } return rang; };
-  /* a glass of tea for the hand; measured in the units of the flower it takes the place of */
-  P.glass = () => { const g = new THREE.Group(), b = builder(), s = builder(); s.turn(0, 0, 0, [[0, -.9], [.48, -.9], [.64, .9], [.60, .9], [.45, -.8]], '#e6efec', 18); b.add(new THREE.TorusGeometry(.62, .025, 6, 22), '#f4f8f6', b.M(0, .9, 0, Math.PI / 2)); b.done(clay, g); { const l = builder(), h = g.tea_ = new THREE.Group(); l.turn(0, .78, 0, [[0, -.78], [.46, -.78], [.57, .45], [0, .45]], '#6e2a06', 18); l.turn(0, .78, 0, [[0, .50], [.30, .52], [.58, .46]], '#b4682a', 18); l.done(clay, h); h.position.y = -.78; g.add(h); } s.done(new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: .09, roughness: .1, depthWrite: false }), g); g.stem = []; g.tea = true; W.sunlit(g); return g; };
+  /* a brass tumbler of filter coffee for the hand; measured in the units of the flower it takes the place of */
+  P.glass = () => { const g = new THREE.Group(), b = builder(), s = builder(); s.turn(0, 0, 0, [[0, -.9], [.46, -.9], [.48, -.86], [.55, .62], [.69, .88], [.70, .92], [.67, .92], [.52, .62], [.45, -.82], [0, -.82]], '#e0ac4c', 28); for (const y of [-.30, -.20]) s.add(new THREE.TorusGeometry(.515 + (y + .25) * .05, .012, 6, 28), '#f0c878', s.M(0, y, 0, Math.PI / 2)); { const l = builder(), h = g.tea_ = new THREE.Group(); l.turn(0, .78, 0, [[0, -.78], [.43, -.78], [.49, .45], [0, .45]], '#5a2c12', 20); l.turn(0, .78, 0, [[0, .50], [.30, .52], [.50, .46]], '#8a4a1e', 20); for (let i = 0; i < 16; i++) { const a = i * 2.4, r = .10 + .022 * i; l.ball(Math.cos(a) * r, 1.285, Math.sin(a) * r, .035 + .012 * (i % 3), '#b98048', [1, .35, 1]); } l.done(clay, h); h.position.y = -.78; g.add(h); } s.done(brass, g); g.stem = []; g.tea = true; W.sunlit(g); return g; };
   /* a sweet for the hand: 0 then muttai, 1 ellu urundai */
   P.sweet = k => { const g = new THREE.Group(), b = builder(); b.add(new THREE.IcosahedronGeometry(.46, 2), k ? '#5a4029' : '#ec621c', null, 0); if (k) for (let i = 0; i < 90; i++) { const y = 1 - (i + .5) / 45, a = i * 2.4, r = Math.sqrt(1 - y * y); b.add(new THREE.SphereGeometry(.055, 5, 4).scale(1, .6, 1), i % 4 ? '#3a281a' : '#d8c49a', b.M(Math.cos(a) * r * .45, y * .45, Math.sin(a) * r * .45)); } else for (let i = 0; i < 46; i++) { const y = 1 - (i + .5) / 23, a = i * 2.4, r = Math.sqrt(1 - y * y); b.add(new THREE.BoxGeometry(.05, .05, .05), '#fff4e4', b.M(Math.cos(a) * r * .455, y * .455, Math.sin(a) * r * .455)); } b.done(clay, g); g.stem = []; g.bite = true; W.sunlit(g); return g; };
   P.bowl = () => { const g = new THREE.Group(), b = builder(), s = builder(); s.turn(0, 0, 0, [[0, -.035], [.03, -.035], [.055, -.012], [.062, .018], [.056, .016], [.05, .0]], '#d8a040', 20); b.turn(0, 0, 0, [[0, .020], [.03, .014], [.054, .006]], '#f6f2ea', 16); b.done(clay, g); s.done(brass, g); W.sunlit(g); return g; };
   P.lotusOne = () => new THREE.Mesh(lotus.geometry, clay);
-  { const c = P.cup = P.glass(); c.scale.setScalar(.047); c.position.copy(P.cupAt); root.add(c); }
+  { const c = P.cup = P.glass(); c.scale.setScalar(.047); c.position.copy(P.cupAt); root.add(c); const d = builder(); d.turn(P.cupAt.x, P.cupAt.y - .043, P.cupAt.z, [[0, -.001], [.040, -.001], [.050, .020], [.056, .022], [.049, .018], [.038, .0005], [0, .0005]], '#d8a040', 26); d.done(brass, root); }
   /* where to stand for each thing, which way to face, and what the hand goes to */
   P.spot = (n, p, k = 0) => { const face = (s, x, z) => Math.atan2(x - s[0], z - s[1]), A3 = v => [v.x, v.y, v.z];
     if (n === 'tea') return { spot: P.stand(-.12), yaw: Math.PI / 2, road: -Math.PI / 2 - .25, to: A3(P.cupAt) }; if (n === 'sweet') return { spot: P.stand([.44, .84][k]), yaw: Math.PI / 2, road: -Math.PI / 2 - .25, to: A3(P.plate[k]) };
