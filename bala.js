@@ -15,12 +15,15 @@ function paint(m, color, { relief = '', rough = '', vert = '', head = '', vhead 
     s.fragmentShader = 'varying vec3 vRest;\n' + head + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{${color}}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{vec3 r=vRest;float H=0.;${relief}\n${RELIEF}}`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n{vec3 r=vRest;${rough}}`); }; return m;
 }
 /* cloth: the folds and seams come from his body sheet, the threads are drawn up close */
-function cloth(m, plain, thread, side) {
+const ZARI = `float zari=0.,pleat=0.;
+vec3 zariC(vec2 q){vec2 c=abs(fract(q)-.5);float d=c.x+c.y,k=smoothstep(.06,.0,abs(d-.36))+smoothstep(.17,.11,d)+.8*smoothstep(.07,.0,abs(d-.62));return mix(vec3(.50,.255,.040),vec3(.95,.66,.20),clamp(k,0.,1.))*(.90+.10*sin(q.y*75.));}
+`;
+function cloth(m, plain, thread, side, lift = '') {
   const old = m.onBeforeCompile; m.onBeforeCompile = s => { s.uniforms.uCloth = { value: CLOTH }; const at = plain ? '' : 'attribute vec4 fb;attribute float fw_;varying vec4 vFb;varying float vFw;\n';
     s.vertexShader = 'varying vec3 vRest;\n' + at + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position;' + (plain ? '' : 'vFb=fb;vFw=fw_;'));
-    s.fragmentShader = 'varying vec3 vRest;uniform sampler2D uCloth;' + (plain ? '' : 'varying vec4 vFb;varying float vFw;') + '\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    s.fragmentShader = ZARI + 'varying vec3 vRest;uniform sampler2D uCloth;' + (plain ? '' : 'varying vec4 vFb;varying float vFw;') + '\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       float fold=0.;{vec3 c=${plain || 'mix(texture2D(uCloth,vFb.zw).rgb,texture2D(uCloth,vFb.xy).rgb,clamp(vFw,0.,1.))'};${side || ''}fold=dot(c,vec3(.3,.6,.1));float near=smoothstep(1.4,.5,length(vViewPosition)),th=sin((vRest.x+vRest.z*.7)*${thread})*sin(vRest.y*${thread});c*=1.+.07*th*near;c*=.94+.12*cn_(vRest.xy*vec2(38.,20.)+vRest.z*19.);diffuseColor.rgb*=c;if(!gl_FrontFacing)diffuseColor.rgb*=.5;}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      {float H=fold*.010*smoothstep(4.,1.,length(vViewPosition));${RELIEF}}`); }; return m;
+      {float H=(fold*.010+pleat)*smoothstep(5.,1.2,length(vViewPosition));${lift}${RELIEF}}`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.42,zari);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.12,zari);'); }; return m;
 }
 
 /* silver: no mirror is at hand, so the sky and the ground are painted into it */
@@ -52,6 +55,7 @@ function follow(who, bones, U_) {
 function moving(m, U_, code, key) { const old = m.onBeforeCompile; m.onBeforeCompile = s => { old.call(m, s); Object.assign(s.uniforms, U_); s.vertexShader = 'uniform vec3 uLag,uBob;uniform vec3 uWalk;\n' + s.vertexShader.replace('#include <skinning_vertex>', code + '\n#include <skinning_vertex>'); }; m.customProgramCacheKey = () => 'his-' + key; return m; }
 const SWING = 'if(position.y<.80){float hk=smoothstep(.70,.06,position.y),an=atan(position.x,position.z);vec2 rd=position.xz/max(length(position.xz),.02);float ou=smoothstep(-.025,.035,dot(rd,uLag.xz));transformed.xz+=uLag.xz*hk*hk*mix(.03,1.25,ou)*(1.+.30*sin(an*3.+uWalk.x*6.-position.y*7.)*ou);transformed.y+=length(uLag.xz)*hk*hk*ou*.28;transformed+=normal*.022*hk*(1.-ou)*min(1.,length(uLag.xz)*11.);transformed+=normal*(sin(an*5.+uWalk.x*4.6-position.y*9.)*.0055+sin(an*9.-uWalk.x*3.1+position.y*14.)*.0028)*hk*uWalk.y;transformed+=normal*.016*uWalk.z*smoothstep(.36,.46,position.y)*smoothstep(.70,.62,position.y);}';
 const FLAP = 'if(position.y<.83&&abs(position.x)<.19){float hk=smoothstep(.83,.62,position.y),an=atan(position.x,position.z);float ou=smoothstep(-.025,.035,dot(position.xz/max(length(position.xz),.02),uLag.xz));transformed.xz+=uLag.xz*hk*mix(.18,.50,ou);transformed+=normal*(.0015+.010*ou*min(1.,length(uLag.xz)*9.)+sin(an*6.+uWalk.x*5.2-position.y*16.)*.0034)*hk*uWalk.y;}';
+const SLOPE = '{float sx=abs(position.x);transformed.y-=.021*smoothstep(.070,.185,sx)*smoothstep(1.06,1.17,position.y);transformed.x*=1.-.045*smoothstep(.13,.20,sx)*smoothstep(1.06,1.16,position.y);}';
 const BOUNCE = '{float hk=smoothstep(1.400,1.570,position.y)+.8*smoothstep(1.330,1.265,position.y)*step(position.z,-.05);transformed+=uBob*hk;transformed.x+=sin(uWalk.x*1.7+position.y*22.+position.z*15.)*.0009*hk;}';
 
 /* ---- what makes the way he moves his own: steadier hips, arms a little away from the body, easy fingers, and small habits while he stands ---- */
@@ -117,13 +121,28 @@ export function makeBala(data, small) {
       #endif`).replace('#include <map_fragment>', `#include <map_fragment>
       float hs=0.;{vec2 hu=vMapUv;hu.x+=.0035*sin(vMapUv.y*95.);float w1=fwidth(hu.x*560.),k1=smoothstep(1.6,.5,w1);hs=mix(.5,cn_(vec2(hu.x*560.,hu.y*26.))*.62+cn_(vec2(hu.x*1500.,hu.y*40.))*.38,k1);diffuseColor.rgb=pow(diffuseColor.rgb,vec3(1.10))*vec3(.74,.66,.61)*(.42+1.15*hs);}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {vec3 pX=dFdx(-vViewPosition),pY=dFdy(-vViewPosition);vec2 uX=dFdx(vMapUv),uY=dFdy(vMapUv);float dt=uX.x*uY.y-uX.y*uY.x;vec3 Tu=(pX*uY.y-pY*uX.y)*sign(dt);{vec3 q=(pY*uX.x-pX*uY.x)*sign(dt);q-=normal*dot(normal,q);float ql=length(q);if(ql>1e-12)hT=q/ql;hN=hs;}Tu-=normal*dot(normal,Tu);float tl=length(Tu),hw=smoothstep(1.5,.45,fwidth(vMapUv.x*560.));if(tl>1e-12&&hw>.01){vec2 hu=vMapUv;hu.x+=.0035*sin(vMapUv.y*95.);float e=.35,q0=cn_(vec2(hu.x*560.-e,hu.y*26.)),q1=cn_(vec2(hu.x*560.+e,hu.y*26.));normal=normalize(normal-Tu/tl*(q1-q0)*.95*hw);}}`); }; return m; };
+  /* the sheet was lit evenly: the hollows under the arms, between chest and belly and in the sleeves are deepened */
+  const SHIRT = `{float ax=abs(vRest.x),fz=step(.0,vRest.z),fd=dot(c,vec3(.3,.6,.1));c*=mix(vec3(.88,.83,.76),vec3(1.10,1.09,1.06),smoothstep(.20,.34,fd));
+      float s=sin(vRest.x*820.)*.5+.5,nr=smoothstep(2.2,.9,length(vViewPosition));c*=1.+.034*(s-.5)*nr*step(ax,.17);pleat+=s*.00006*nr*step(ax,.17);
+      float body=smoothstep(.168,.158,ax);c*=1.-.24*smoothstep(.118,.150,ax)*body*smoothstep(1.13,1.05,vRest.y);
+      float cs=cn_(vec2(vRest.x*26.+vRest.y*11.,vRest.y*34.-vRest.x*9.)),cz=cn_(vec2(vRest.z*30.+vRest.y*13.,vRest.y*30.));float cre=smoothstep(.25,.75,mix(cs,cz,.35));float wh=max(smoothstep(1.00,.90,vRest.y)*smoothstep(.72,.80,vRest.y),smoothstep(.17,.20,ax)*.9);pleat+=cre*.0026*wh;c*=mix(1.,mix(.91,1.05,cre),wh);}`;
   const mats = {
-    skin: paint(std(0xa9683f), SKIN + `if(r.y<.2&&abs(r.x)<.2){vec2 f=vec2(abs(r.x)-.084,r.z);float st=step(abs(f.y-.036+f.x*.25),.0125)*step(.016,r.y),so=step(r.y,.0108);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.040,.016)*(.8+.4*sp),max(st,so));}` + HAND, { rough: 'if(nailK(r)>.5)roughnessFactor=.28;', head: NAIL }),
+    skin: paint(std(0xa66f4c), SKIN + `if(r.y>.78){float ha=cn_(vec2(r.x*900.+r.y*260.,r.z*620.+r.y*150.)),nr=smoothstep(1.6,.6,length(vViewPosition));diffuseColor.rgb*=1.-.30*smoothstep(.60,.80,ha)*nr*smoothstep(-.015,.02,abs(r.x)-.335+.3*(.83-r.y)+.02);diffuseColor.rgb*=1.-.35*smoothstep(.845,.872,r.y);}` + `if(r.y<.2&&abs(r.x)<.2){vec2 f=vec2(abs(r.x)-.084,r.z);float st=step(abs(f.y-.036+f.x*.25),.0125)*step(.016,r.y),so=step(r.y,.0108);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.040,.016)*(.8+.4*sp),max(st,so));}` + HAND, { rough: 'if(nailK(r)>.5)roughnessFactor=.28;', head: NAIL }),
     face, hair: strandy(std(0x1a1716, { map: PLAIN, roughness: .50, vertexColors: true })), fuzz: strandy(std(0x1e1917, { map: PLAIN, roughness: .46, side: THREE.DoubleSide })), under: std(0x060505, { roughness: .9 }),
     specs: std(0x0a0a0b, { roughness: .22 }),
     bands: metal(std(0xffffff, { roughness: .20 })), shell: waves(std(0xffffff, { roughness: .58, side: THREE.DoubleSide })),
-    shirt: cloth(std(0xe2d6c6, { roughness: .74, side: THREE.DoubleSide }), '', '3600.', 'c=mix(c,vec3(.515,.262,.040),.75*smoothstep(1.13,1.02,vRest.y)*smoothstep(.118,.138,abs(vRest.x))*smoothstep(.185,.170,abs(vRest.x)));{float cr=length(vec2(vRest.x,vRest.z+.02));c*=1.-.50*smoothstep(.132,.108,cr)*smoothstep(1.105,1.150,vRest.y);}'), collar: cloth(std(0xe2d6c6, { roughness: .74, side: THREE.DoubleSide }), 'vec3(.515,.262,.040)', '3600.'),
-    veshti: cloth(std(0xf4f0ea, { roughness: .82, side: THREE.DoubleSide }), '', '3000.', 'c=mix(c,vec3(.67,.62,.53),.85*smoothstep(.104,.128,abs(vRest.x))*smoothstep(.088,.094,vRest.y));'),
+    shirt: cloth(std(0xe2d6c6, { roughness: .64, side: THREE.DoubleSide }), '', '3600.', 'c=mix(c,vec3(.515,.262,.040),.75*smoothstep(1.13,1.02,vRest.y)*smoothstep(.118,.138,abs(vRest.x))*smoothstep(.185,.170,abs(vRest.x)));{float cr=length(vec2(vRest.x,vRest.z+.02));c*=1.-.50*smoothstep(.132,.108,cr)*smoothstep(1.105,1.150,vRest.y);}' + SHIRT, ''), collar: cloth(std(0xe2d6c6, { roughness: .74, side: THREE.DoubleSide }), 'vec3(.515,.262,.040)', '3600.'),
+    veshti: cloth(std(0xf4f0ea, { roughness: .82, side: THREE.DoubleSide }), '', '3000.', `c=mix(c,vec3(.67,.62,.53),.85*smoothstep(.104,.128,abs(vRest.x)));
+      {float g=smoothstep(.10,.24,(c.r-c.b)/max(c.r,.01));c=mix(c,vec3(.69,.64,.56),max(g,smoothstep(.135,.115,vRest.y)));}       // the thin printed border goes, a woven one comes
+      float an=atan(vRest.x,vRest.z),y=vRest.y,dn=smoothstep(.78,.25,y),fr=step(0.,vRest.z);
+      float e=vRest.x+.040+.050*(.80-y),ov=fr*smoothstep(-.0012,.0012,e)*step(e,.060);                                              // the edge where the cloth is wrapped over
+      float w=an*11.+1.3*sin(an*3.+y*2.2)+.5*sin(y*7.),pl=.5+.5*sin(w);pl=pow(pl,1.6);pleat=pl*.0052*dn;c*=mix(1.,mix(.66,1.07,smoothstep(.0,.55,pl)),dn*.85);
+      c*=1.-.42*fr*smoothstep(-.011,-.0005,e)*step(e,0.);pleat+=.0010*fr*smoothstep(-.006,.004,e)*smoothstep(.075,.045,e);
+      float hem=smoothstep(.1120,.1110,y),a=an*.1592*40.;zari=hem*(smoothstep(.0455,.0465,y));float aw=.8*length(fwidth(vRest));float l1=smoothstep(.0014+aw,.0005,abs(y-.1200))*.0018/(.0018+aw);
+      vec3 zc=zariC(vec2(a,(y-.0505)/.0232));float ed=smoothstep(.0022,.0010,min(abs(y-.1085),abs(y-.0560)));zc=mix(zc,vec3(.16,.030,.014),ed*.70);
+      float st_=fr*smoothstep(.0035,.0042,e)*smoothstep(.0285,.0278,e),sl=fr*smoothstep(.0012+aw,.0004,abs(e-.0345))*.0016/(.0016+aw);vec3 sc=zariC(vec2((e-.0038)/.0246,y/.0246));sc=mix(sc,vec3(.16,.030,.014),.85*smoothstep(.0016,.0008,min(abs(e-.0062),abs(e-.0258))));
+      float sh=mix(1.,mix(.60,1.12,pl),dn);c=mix(c,zc*sh,zari);c=mix(c,vec3(.62,.36,.07)*sh,min(l1,1.)*.9);c=mix(c,sc*sh,st_*(1.-hem));c=mix(c,vec3(.62,.36,.07)*sh,sl*(1.-hem)*.9);zari=max(zari,max(st_,max(min(l1,1.),sl)));
+      c*=1.-.28*smoothstep(.60,.70,y)*smoothstep(.79,.72,y);`),
   };
   for (const p of data.parts) {
     const g = new THREE.BufferGeometry(), P = Float32Array.from(i16(p.pos), v => v / 18000), n = P.length / 3; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(p.nor.buffer), 3, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(p.si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(p.sw, 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(p.idx.buffer), 1));
@@ -134,6 +153,6 @@ export function makeBala(data, small) {
   }
   for (const k in mats) { mats[k].userData.hers = true; mats[k].name = 'his-' + k; } face.userData.skin = true; mats.hair.userData.hair = mats.fuzz.userData.hair = true;
   const strands = makeStrands(who.children.find(o => o.name === 'hair').geometry, skeleton, mats.fuzz, small ? 500 : 1500); who.add(strands); const lashes = makeLashes(who.children.find(o => o.name === 'head').geometry, V(...data.joints.head.slice(1)), uFace, { flip: -1, w: .064, up: [.4960, -.0360], lo: [.5010, .0150], shut: [.5030, .0090], len: .72 }); bones.head.add(lashes); who.userData.fine = [strands, lashes];
-  const U_ = { uLag: { value: new THREE.Vector3() }, uBob: { value: new THREE.Vector3() }, uWalk: { value: new THREE.Vector3(0, .2, 0) } }, late = follow(who, bones, U_); moving(mats.veshti, U_, SWING, 'veshti'); moving(mats.shirt, U_, FLAP, 'shirt'); for (const k of ['shell', 'hair', 'fuzz']) moving(mats[k], U_, BOUNCE, k); who.children.find(o => o.name === 'veshti').onBeforeRender = late;
+  const U_ = { uLag: { value: new THREE.Vector3() }, uBob: { value: new THREE.Vector3() }, uWalk: { value: new THREE.Vector3(0, .2, 0) } }, late = follow(who, bones, U_); moving(mats.veshti, U_, SWING, 'veshti'); moving(mats.shirt, U_, FLAP + SLOPE, 'shirt'); for (const k of ['shell', 'hair', 'fuzz']) moving(mats[k], U_, BOUNCE, k); who.children.find(o => o.name === 'veshti').onBeforeRender = late;
   uFace.calm = .42; const G = { who, bones, mats, face: uFace, man: true, live: manner() }; G.hands = makeHands(G); return G;
 }
