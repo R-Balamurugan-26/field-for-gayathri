@@ -2,11 +2,12 @@
    Walking, running, standing and the Bharatanatyam steps are recorded human movement (moves.bin);
    sitting, reaching, lifting and jumping are poses blended on top. */
 import * as THREE from 'three';
+import { makeSteps, LONG } from './steps.js';
 import { FACE, faceUniforms, makeLashes, makeStrands, makeActor } from './moods.js';
 import { SPIN, SPIN_N, SPIN_P } from './twirl.js';
 import { HEM, HEM_P, CURL, CURL_V, addChains, reweigh, makeCloth } from './cloth.js';
 const bytes = s => s, i16 = s => new Int16Array(bytes(s).buffer);
-const SWAY = { value: new THREE.Vector4() };
+export const SWAY = { value: new THREE.Vector4() };
 /* silk: green thread one way and gold the other, so it changes as she turns; the zari shines like metal */
 function silkMat(map, lie, two) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: .60, metalness: 0, side: two ? THREE.DoubleSide : THREE.FrontSide });
@@ -115,6 +116,7 @@ export function makeGayu(data, bodyMap, faceMap, silkMap, silkLie, small) {
 }
 
 export function mover(G, moves) {
+  let ST = null;
   const B = G.bones, names = moves.bones, nb = names.length, s = Math.sin, c = Math.cos, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = {};
   const clip = {}; for (const q of moves.clips) clip[q.name] = { ...q, q: i16(q.q), p: i16(q.p), len: q.n / q.fps };
   const near = (k, to, dt, rate = 7) => (mix[k] = (mix[k] || 0) + (to - (mix[k] || 0)) * (1 - Math.exp(-dt * rate)));
@@ -142,6 +144,7 @@ export function mover(G, moves) {
   const lerp_ = (a, b, x) => a + (b - a) * x, PACE = 1.0, ease = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   const DANCES = [clip.dance0, clip.dance1, clip.dance2]; for (const k of DANCES) k.pace = (k.b[k.b.length - 1] - k.b[0]) / (k.b.length - 1);
   const when = (k, u) => { u /= k.m; const b = k.b, n = b.length; if (u <= 0) return Math.max(0, b[0] + u * (b[1] - b[0])); if (u >= n - 1) return b[n - 1]; const i = Math.floor(u), f = u - i, p1 = b[i], p2 = b[i + 1], d = p2 - p1, m1 = i ? (p2 - b[i - 1]) / 2 : d, m2 = i < n - 2 ? (b[i + 2] - p1) / 2 : d, f2 = f * f, f3 = f2 * f; return (2 * f3 - 3 * f2 + 1) * p1 + (f3 - 2 * f2 + f) * m1 + (3 * f2 - 2 * f3) * p2 + (f3 - f2) * m2; };
+  ST = makeSteps({ G, B, hold, aim, turnBy, tread });
   const drape = makeCloth(G); const actor = makeActor({ G, near, hold, aim, turnBy, B, mix }); let beat0 = null, bpWas = 0;
   let push = 0, was = 0, legs = 0, legV = 0, land = 0, flew = false, lead = 0, step = 0, open = 0, danceAt = 0, blinkAt = 2, lag = 0, lagV = 0, side = 0, sideV = 0, joy = 0, bend = 0;
   return {
@@ -153,10 +156,11 @@ export function mover(G, moves) {
       const W = clip.walk, R = clip.run, stride = W.speed * W.len * (1 - run) + R.speed * R.len * 1.32 * run; step += dt * pace / stride; if (q.dance) danceAt += dt; else if (dance < .02) danceAt = 0;
       acc.fill(0); pos[0] = pos[1] = pos[2] = total = 0; const a = go * (1 - dance), pray = q.dance ? ease(0, .7, danceAt) * (1 - ease(1.7, 2.6, danceAt)) : 0;
       // the dance: every accent of her steps falls on a beat of the song, and she begins on the first beat of a bar
-      const bp = q.bp ?? t / .5217, per = q.per || .5217; if (!q.dance && dance < .02) beat0 = null; if (beat0 !== null && Math.abs(bp - bpWas - dt / per) > 1) beat0 += Math.round((bp - bpWas) / 4) * 4; bpWas = bp; if (q.dance && beat0 === null) beat0 = Math.ceil((bp + 1.75 / per) / 4) * 4;
+      const bp = q.bp ?? t / .5217, per = q.per || .5217; if (!q.dance && dance < .02) beat0 = null; if (beat0 !== null && Math.abs(bp - bpWas - dt / per) > 1) beat0 += Math.round((bp - bpWas) / 4) * 4; bpWas = bp; if (q.dance && beat0 === null) beat0 = q.from ?? Math.ceil((bp + 1.75 / per) / 4) * 4;
       const u = beat0 === null ? -1 : bp - beat0, set = DANCES, adv = set.map(k => { let m = 1, w = 9; for (const z of [.5, 1, 2, 4]) { const e = Math.abs(Math.log(k.pace / (z * per)) - .06); if (e < w) { w = e; m = z; } } k.m = m; return Math.max(4, Math.floor(((k.b.length - 1) * m - 2) / 4) * 4); }); let x = u, di = 0, turnNo = 0; if (u >= 0) { x = u % (adv[0] + adv[1] + adv[2]); turnNo = u - x; while (di < 2 && x >= adv[di]) { x -= adv[di]; di++; } }
+      if (q.steps) mix.st = q.steps; const own = G.man ? 1 : near('own', q.steps && q.steps.of(Math.floor(bp / LONG)) ? 1 : 0, dt, 5);   // counted steps: always his, and hers when they dance together
       const D = set[di], Dp = set[(di + 2) % 3], old = u >= 0 && (di || turnNo) ? 1 - ease(0, 2, x) : 0, at = (k, z) => when(k, z + .07) * k.fps / (k.n - 1);
-      add(clip.idle, t / (clip.idle.len * 1.35), (1 - go) * (1 - dance)); add(W, step, a * (1 - run)); add(R, step + .02, a * run); if (dance > .002) { add(D, at(D, Math.max(x, -1)), dance * (1 - old), false); add(Dp, at(Dp, adv[(di + 2) % 3] + x), dance * old, false); }
+      add(clip.idle, t / (clip.idle.len * 1.35), (1 - go) * (1 - dance) + dance * own); add(W, step, a * (1 - run)); add(R, step + .02, a * run); if (dance > .002) { add(D, at(D, Math.max(x, -1)), dance * (1 - own) * (1 - old), false); add(Dp, at(Dp, adv[(di + 2) % 3] + x), dance * (1 - own) * old, false); }
       for (let b = 0; b < nb; b++) { const o = b * 4; B[names[b]].quaternion.set(acc[o], acc[o + 1], acc[o + 2], acc[o + 3]).normalize(); }
       const r = B.hips.userData.rest; B.hips.position.set(r.x + pos[0], r.y + pos[1], r.z + pos[2]);
       // poses
@@ -188,6 +192,7 @@ export function mover(G, moves) {
       if (nose > .002) { turnBy('chest', -.07 * sniff, 0, 0); turnBy('neck', .10 * nose - .05 * sniff, 0, 0); turnBy('head', .10 * nose - .10 * sniff, .06 * nose * s(t * .9), -.08 * nose); }
       if (sing > .002) { const b = q.beat || t * 1.45; turnBy('hips', 0, 0, .035 * sing * s(b)); turnBy('chest', -.05 * sing, .16 * sing * s(b * .5), -.05 * sing * s(b)); turnBy('head', (-.07 - .05 * (q.voice || 0)) * sing, .14 * sing * s(b * .5 + .6), .09 * sing * s(b)); }
       if (wave > .002) turnBy('head', 0, 0, .10 * wave);
+      const grip = dance * own > .002 && mix.st ? ST.pose(bp, dance * own * (1 - pray), mix.st, G.man ? 1 : .6) : 0;
       if (pray > .002) { hold('R', -.042, .975, .175, pray, .95, -.5, -.2); hold('L', .042, .975, .175, pray, .95, -.5, -.2); G.who.updateMatrixWorld(true); aim('R', .22, 1, .22, pray); aim('L', -.22, 1, .22, pray); const bow = pray * ease(.5, 1.1, danceAt) * (1 - ease(1.2, 1.9, danceAt)); turnBy('spine', .16 * bow, 0, 0); turnBy('head', .22 * bow, 0, 0); }   // the greeting before a dance
       if (down + nose + tuck > .002) { hold('R', -.10, .34 + .02 * s(t * 7), .33, down, .6, .2, -.6); hold('L', .15, .50, .27, down * .9, 1, .2, -.4); G.who.updateMatrixWorld(true); B.head.localToWorld(v.set(-.062, -.062, .150)); G.who.worldToLocal(v); hold('R', v.x, v.y, v.z, nose, .9, -1, .1); pose('handR', -.35, .2, .35, nose); hold('L', .03, .96, .17, nose * .8, .9, -1, -.1); B.head.localToWorld(v.set(-.165, .165, -.02)); G.who.worldToLocal(v); hold('R', v.x, v.y, v.z, tuck, 1, .1, .25); }
       if (sing > .002) { const g = clamp(1 - (q.speed || 0), .25, 1) * sing * (1 - dance), b = (q.beat || t * 1.45) * .5, u = .5 + .5 * s(b), w = .5 + .5 * s(b + 2.2); hold('R', -.05 - .33 * u, 1.02 + .16 * u, .16 + .15 * s(b + .5) * u, g, .8, -1, -.1); hold('L', .05 + .33 * w, 1.00 + .18 * w, .16 + .13 * s(b + 2.8) * w, g, .8, -1, -.1); }
@@ -209,7 +214,8 @@ export function mover(G, moves) {
         else if (m === 2) { const p = u * 5, k = Math.floor(p), f = p - k, d = ease(.05, .42, f) * (1 - ease(.46, .95, f)), o = play * ease(0, .10, u) * (1 - ease(.92, 1, u)); low(o * .78); const h = (n, a) => { const g = n === 'L' ? 1 : -1; hold(n, g * lerp_(.26, .15, a), lerp_(.98, y + .01, a), lerp_(.22, .40, a), o, .9, -.3, -.4); }; h('L', k % 2 ? .12 : d); h('R', k % 2 ? d : .12); }
         else { const d = ease(0, .20, u) * (1 - ease(.34, .47, u)), a = ease(.35, .47, u) * (1 - ease(.80, 1, u)); low(d * play); turnBy('spine', -.10 * a * play, 0, 0); turnBy('head', -.34 * a * play, .10 * a * s(t * 2), 0); for (const n of ['L', 'R']) { const g = n === 'L' ? 1 : -1; hold(n, g * (.12 + .02 * s(t * 9)), y + .005, .37, d * play, .8, -.2, -.5); hold(n, g * (.27 + .03 * s(t * 5 + g)), 1.50, .16, a * play, 1, -.5, .1); } }
       }
-      const fist = near('fist', q.ride && q.ride.car ? 1 : 0, dt, 7); for (const n of ['L', 'R']) { const k = n === 'L' ? -fist : fist; B['fing1' + n].rotation.z = k * .85 + (n === 'L' ? -1 : 1) * .22 * (mix.lap || 0); B['fing2' + n].rotation.z = k * 1.05; B['fing3' + n].rotation.z = k * .95; B['thumb' + n].rotation.z = k * .45; }
+      const fst = near('fists', q.fists ? 1 : 0, dt, 5); if (fst > .002) { hold('R', -.155, 1.045 + .008 * s(t * 2.4), .315, fst, .9, -1, -.3); hold('L', .155, 1.045 + .008 * s(t * 2.4 + 2), .315, fst, .9, -1, -.3); G.who.updateMatrixWorld(true); aim('R', .1, .15, 1, fst); aim('L', -.1, .15, 1, fst); turnBy('head', .06 * fst, 0, .08 * fst * s(t * 1.3)); }
+      const fist = near('fist', (q.ride && q.ride.car) || q.fists ? 1 : 0, dt, 7) + grip; for (const n of ['L', 'R']) { const k = n === 'L' ? -fist : fist; B['fing1' + n].rotation.z = k * .85 + (n === 'L' ? -1 : 1) * .22 * (mix.lap || 0); B['fing2' + n].rotation.z = k * 1.05; B['fing3' + n].rotation.z = k * .95; B['thumb' + n].rotation.z = k * .45; }
       const lap = near('lap', q.lap ? 1 : 0, dt, 4); if (lap > .002) {
         const w = lap * (1 - .92 * actor.arms), slow = s(t * .33), side_ = .05 + .012 * slow; pose('hips', -.10, -.07, .012 * slow, w); pose('spine', -.05 + .010 * br, .04, -.010 * slow, w); pose('chest', .085 + .018 * br, .03, .016 * slow, w); pose('neck', .05 + mix.lx * .35, mix.ly * .40, 0, w); pose('head', -.02 + mix.lx * .65 + .02 * s(t * .7), mix.ly * .60 + .05 * s(t * .37), .035 + .025 * s(t * .29), w);
         G.who.updateMatrixWorld(true); tread('L', side_ + .078, .346, .372, w); tread('R', side_ - .034, .352, .300, w); pose('footL', .06, .10, 0, w); pose('footR', .30, .04, 0, w);
@@ -219,6 +225,7 @@ export function mover(G, moves) {
       if (actor.arms < .25 && tw < .25) for (const n of ['L', 'R']) {                                     // hands go round her head, never through it
         G.who.updateMatrixWorld(true); B['hand' + n].getWorldPosition(v); B.head.worldToLocal(v); v.y -= .155; v.z -= .0; const R2 = .205, l = v.length(); if (l < R2 && !(sm && n === 'R') && !(sm && nose > .01)) { v.multiplyScalar(R2 / Math.max(l, .02)); v.y += .155; B.head.localToWorld(v); G.who.worldToLocal(v); hold(n, v.x, v.y, v.z, 1, 1, -.4, .3); }
       }
+      if (G.live) G.live({ t, dt, q, go, run, free: free * (1 - reach) * (1 - lift) * (1 - air) * (1 - down), B, hold, aim, turnBy, G, br, arms: actor.arms });   // his own manner
       // both feet stay on the ground: one knee gives on a slope, and when she stands her weight moves slowly from leg to leg
       { const calm = (1 - sit) * (1 - dance) * (1 - ride) * (1 - air) * (1 - pet) * (1 - play) * (1 - down) * (1 - reach); if (q.ground && calm > .02) {
         const w = G.who.position, y0 = q.ground(w.x, w.z), F_ = {}, idle = calm * (1 - go) * (1 - lift); G.who.updateMatrixWorld(true); for (const n of ['L', 'R']) { B['foot' + n].getWorldPosition(v); const d = clamp(q.ground(v.x, v.z) - y0, -.16, .16); G.who.worldToLocal(v); F_[n] = [v.x, v.y, v.z, d]; }
@@ -231,7 +238,7 @@ export function mover(G, moves) {
       B.pal1.rotation.set(Math.max(-.03, lag * .6) - lean * .75, 0, side * .5); B.pal2.rotation.set(lag * .45 + .035 * s(t * 2.1) * (.3 + go), 0, side * .5 + .025 * s(t * 1.9)); const wg = q.wind ? Math.hypot(q.wind[0], q.wind[1]) : 0; B.pal3.rotation.set(lag * .35 + .07 * s(t * 4.7) * go * (.4 + run) + .09 * wg * s(t * 5.3), 0, side * .45 + .07 * wg * s(t * 4.1 + 1)); if (lap > .002) { B.pal1.rotation.x = lerp_(B.pal1.rotation.x, .03, lap); B.pal2.rotation.set(lerp_(B.pal2.rotation.x, .0, lap), 0, .30 * lap); B.pal3.rotation.set(lerp_(B.pal3.rotation.x, -.42, lap), 0, 1.12 * lap); }
       if (q.twirl && q.twirl.open > .01) { const f = q.twirl.open, z = clamp(q.twirl.tw, -.8, .8), wv = s(t * 9), w2 = s(t * 9 - 1.1); B.pal1.rotation.x += .50 * f; B.pal1.rotation.z += -.55 * z; B.pal2.rotation.x += .42 * f + .07 * f * wv; B.pal2.rotation.z += -.60 * z; B.pal3.rotation.x += .30 * f + .13 * f * w2; B.pal3.rotation.z += -.55 * z; }
       const nod = B.head.quaternion.x * 2; B.pony1.rotation.set(Math.max(-.04, lag * .5 - nod * .5 + .035 * s(F) * go), 0, side * .8 + .03 * s(F * .5) * go); B.pony2.rotation.set(lag * .35 + .06 * s(F - 1) * go, 0, side * .7 + .05 * s(F * .5 - .8) * go); if (q.twirl && q.twirl.open > .01) { const f = q.twirl.open, z = clamp(q.twirl.tw, -.8, .8); B.pony1.rotation.x += .46 * f; B.pony1.rotation.z += -.60 * z; B.pony2.rotation.x += .40 * f + .08 * f * s(t * 8); B.pony2.rotation.z += -.62 * z; }
-      drape(t, dt, { gust: q.wind, hold: q.ride && q.ride.car ? 1 : lap, sit: Math.max(sit, ride), open: q.twirl ? q.twirl.open : 0, ground: q.ground });
+      if (!q.still) drape(t, dt, { gust: q.wind, hold: q.ride && (q.ride.car || q.ride.seat) ? 1 : lap, sit: Math.max(sit, ride), open: q.twirl ? q.twirl.open : 0, ground: q.ground });
       // her face
       if (t > blinkAt + .24) blinkAt = t + 1.6 + 3.4 * Math.random(); const bk = (t - blinkAt) / .24; G.face.blink.value = bk > 0 && bk < 1 ? (bk < .38 ? bk / .38 : 1 - (bk - .38) / .62) : 0; if (nose > .3) { G.face.blink.value = Math.max(G.face.blink.value, ease(.36, .42, sm) * (1 - ease(.64, .69, sm))); }
       const lg = actor.face(t, dt, q.mood || null, q), vo = Math.max(sing * (q.voice || 0), lg); SWAY.value.set(Math.min(1, q.speed / 2.4) + .35 * dance, clamp(-(q.turn || 0) * .12, -.6, .6), t * 1.6 + step * 6.283, 0); open += (vo - open) * (1 - Math.exp(-dt * 22)); G.face.open.value = open;

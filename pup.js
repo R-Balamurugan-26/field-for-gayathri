@@ -124,7 +124,7 @@ export function makePup({ scene, W, data, small, $, C }) {              // C: wh
     chat(dt, H, dh); place();
   }
   function chat(dt, H, dh) {                                           // small talk, never too much of it
-    if (!C.playing() || S.open || H.busy || t < bt + 1.2) return; if (!greeted && dh < 3.2 && C.since() > 1.2) { greeted = true; if (!S.name) say('hello', { bark: 2 }); else say('back', { bark: 2 }); happy = t + 4; return; } if (!S.name || S.mode !== 'follow' || t < nextChat) return;
+    if (!C.playing() || S.open || H.busy || t < bt + 1.2) return; if (!greeted && dh < 3.2 && C.since() > 1.2) { greeted = true; if (!S.name) say(C.him?.() ? 'hi' : 'hello', { bark: 2 }); else say('back', { bark: 2 }); happy = t + 4; return; } if (!S.name || S.mode !== 'follow' || t < nextChat) return;
     const at = C.flower(H); if (H.riding && S.where === 'basket' && H.speed > 5 && once('fast', 60)) return; if (H.riding && S.where === 'ground' && once('ride', 150)) return; if (C.found() < 12 && at && close(H.x, H.z, ...at) < 8 && close(H.x, H.z, ...at) > 2.5 && once('near', 70)) return; if (close(H.x, H.z, ...SPOT.pond) < SPOT.pondR + 3 && once('pond', 240)) return; if (close(H.x, H.z, W.fallAt[0], W.fallAt[2]) < 46 && once('fall', 240)) return; if (C.night() && once('fire', 300)) return; if (C.bird(H) < 5 && once('bird', 240)) return; if (t > nextChat + 16) say('idle', { bark: 0 });
   }
   const pr = V(); function place() {                                   // the speech bubble stays above its head

@@ -22,18 +22,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #gate.gone{opacity:0;pointer-events:none}
 #gate h1{font:700 clamp(38px,10vw,76px)/1.08 "Baloo Thambi 2",ui-rounded,system-ui,sans-serif;margin:0;text-shadow:0 2px 24px #132019}
 #gate p{margin:0;max-width:34ch}
+#who{display:flex;gap:8px;padding:5px;border-radius:99px;background:#132019b0;box-shadow:inset 0 0 0 1.5px #fff6e433}#who[hidden]{display:none}
+#who button{background:none;border-radius:99px;min-height:46px;padding:8px 24px;font-size:18px}#who button[aria-checked=true]{background:var(--jasmine);color:var(--ink);font-weight:700}#who button:hover:not([aria-checked=true]){background:#fff6e422}
 #enter{background:var(--green);border-radius:99px;padding:14px 34px;font-size:19px;min-height:52px;margin-top:6px;box-shadow:0 0 0 1.5px #ffc45a99,0 8px 30px #0007}
 #enter:hover:not(:disabled){background:#128055}
 #enter:disabled{background:#2f4a40;box-shadow:none;cursor:default}
-#lock{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:radial-gradient(120% 90% at 50% 100%,#c9763f 0,#6b4a63 34%,#2c3a55 68%,#17223a);transition:opacity .9s}
-#lock[hidden]{display:none}#lock.gone{opacity:0;pointer-events:none}
-#lock h1{font:700 clamp(32px,8.6vw,60px)/1.1 "Baloo Thambi 2",ui-rounded,system-ui,sans-serif;margin:0;text-wrap:balance}
-#lock p{margin:0;min-height:1.4em}
-#lock input{width:236px;font:700 40px/1 "Baloo Thambi 2",ui-rounded,system-ui,sans-serif;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.42em;text-indent:.42em;text-align:center;color:var(--ink);background:var(--jasmine);border:0;border-radius:20px;padding:16px 0 12px;box-shadow:0 0 0 2px var(--gold),0 10px 34px #0007;user-select:text;-webkit-user-select:text;touch-action:auto}
-#lock.no input{animation:no .38s}@keyframes no{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
 .hud{opacity:0;pointer-events:none;transition:opacity .6s}
 .play .hud{opacity:1}.play .hud button{pointer-events:auto}
-#top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));right:calc(14px + env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 #count{margin:0;white-space:nowrap;padding:9px 15px;border-radius:99px;background:var(--glass);font-variant-numeric:lining-nums tabular-nums;line-height:1.25}
 #count span{display:block;font-size:15px}
 #top div{display:flex;gap:6px}
@@ -70,6 +66,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 @media (min-aspect-ratio:1/1){#post{top:50%;bottom:auto;transform:translateY(-50%);right:18px;border-radius:14px;max-height:92%;width:min(430px,44vw);min-height:0;animation:unroll .5s cubic-bezier(.2,.7,.2,1)}}@keyframes unroll{from{opacity:0;clip-path:inset(48% 0)}to{clip-path:inset(0)}}
 #tunes .tools{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}#tunes li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bubble{position:fixed;left:0;top:0;max-width:min(300px,74vw);background:var(--jasmine);color:var(--ink);border-radius:20px;padding:10px 16px;font-size:17px;line-height:1.35;text-wrap:pretty;box-shadow:0 5px 22px #0006;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;width:max-content}body:has(#tunes:not([hidden]),#post:not([hidden])) #bubble{opacity:0;pointer-events:none}#bubble.on{opacity:1}
+.say{position:fixed;left:0;top:0;margin:0;max-width:min(290px,66vw);width:max-content;background:#fffdf6;color:var(--ink);border-radius:20px;padding:10px 16px;font-size:17px;line-height:1.35;text-wrap:pretty;box-shadow:0 0 0 2px var(--gold),0 5px 22px #0006;opacity:0;transition:opacity .25s;pointer-events:none;z-index:2}.say.on{opacity:1}#b-me{background:#e9fbe9;box-shadow:0 0 0 2px var(--green),0 5px 22px #0006}.say::after{content:"";position:absolute;left:var(--tip,50%);bottom:-7px;width:16px;height:16px;margin-left:-8px;background:inherit;transform:rotate(45deg);border-radius:0 0 4px 0;z-index:-1}.above .say{visibility:hidden!important}
+#chatList{flex:1;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:10px}.talks{display:flex;flex-wrap:wrap;gap:8px;padding:2px 2px 14px}.talks h3{flex:1 0 100%;margin:0;font-size:17px;font-weight:700;color:var(--gold)}.sheet .talks button{white-space:normal;text-align:left;border-radius:20px;line-height:1.3;max-width:100%}
+#top #chatb{display:flex;align-items:center;gap:7px}#top #mate[hidden]+#chatb{display:none}#chatb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #bubble::after{content:"";position:absolute;left:var(--tip,50%);bottom:-8px;width:18px;height:18px;margin-left:-9px;background:inherit;transform:rotate(45deg);border-radius:0 0 4px 0;z-index:-1}
 .bagged #acts,.play.bagged #stick,.play.bagged #near,.play.bagged #say{opacity:0;pointer-events:none}.bagged #acts button{pointer-events:none}
 @media (min-aspect-ratio:1/1){.sheet{left:auto;top:0;height:auto;width:min(400px,46vw);border-radius:22px 0 0 22px;padding-right:calc(16px + env(safe-area-inset-right));box-shadow:-1.5px 0 0 #ffc45a88,-10px 0 40px #0008}@keyframes rise{from{transform:translateX(100%)}}}
@@ -108,14 +107,23 @@ body::before{top:0;transform-origin:top}body::after{bottom:0;transform-origin:bo
 @media (min-aspect-ratio:1/1) and (pointer:fine){#near{bottom:44px}}
 @media (max-height:480px){#acts button{width:66px;height:66px;font-size:14px}#acts svg{width:22px;height:22px}#stick{top:calc(100% - 86px)}#near{bottom:22px}.drive #near{top:calc(10px + env(safe-area-inset-top));left:calc(168px + env(safe-area-inset-left))}#say{top:62px}#gate{padding-bottom:18px;gap:6px}#gate h1{font-size:40px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-aspect-ratio:1/1){.drive:has(#mate:not([hidden])) #near{top:calc(226px + env(safe-area-inset-top))}.play.drive:has(#mate:not([hidden])) #say:not(.big){top:calc(338px + env(safe-area-inset-top))}}
+@media (max-height:480px) and (min-aspect-ratio:1/1){#say:not(.big){padding:0 155px 0 298px;font-size:18px}#top #left{flex-flow:row wrap;align-items:center;width:min(46vw,384px)}body:not(.drive) #near{left:calc(168px + env(safe-area-inset-left));right:calc(244px + env(safe-area-inset-right));flex-wrap:wrap;gap:7px}.drive #near{top:auto;bottom:22px;left:calc(168px + env(safe-area-inset-left));right:calc(168px + env(safe-area-inset-right));flex-flow:row wrap;justify-content:center}#near button,.drive #near button{min-height:44px;padding:8px 18px;font-size:16px}}
 body.above #bubble,body.above #near{visibility:hidden}
+#top #mate{display:flex;align-items:center;gap:8px}#top #mate[hidden]{display:none}#mate i{width:10px;height:10px;border-radius:50%;background:#fff6e466}#mate.on i{background:#7dff9a;box-shadow:0 0 8px #7dff9a}#mate:disabled{cursor:default;opacity:.85}#mate span{font-variant-numeric:lining-nums tabular-nums}
+#tag{position:fixed;left:0;top:0;margin:0;padding:3px 12px;border-radius:99px;background:var(--glass);font-size:15px;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none;z-index:1}#tag.on{opacity:1}.film #tag,.above #tag,.hush #tag,.bagged #tag{opacity:0}
+.him #basket .wear:not(.go),.him #basket .off,.him #bare{display:none}.pass #lights,.pass #seat,.pass #jump{display:none!important}
+@media (max-aspect-ratio:1/1){body:not(.drive):has(#mate:not([hidden])) #say:not(.big){top:calc(228px + env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
 <canvas id="view" role="img" aria-label="A 3D flower field at sunset with Gayathri in a green silk saree"></canvas>
 <div id="stick"><i></i></div>
-<div class="hud" id="top"><div id="left"><p id="count" aria-live="polite"></p><button id="bag" aria-expanded="false" aria-controls="basket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 10.500h17l-1.700 8.200a2 2 0 0 1-2 1.600H7.200a2 2 0 0 1-2-1.600zM6 10.500C6.500 5.500 9 3.500 12 3.500s5.500 2 6 7M9.500 13.500v4M14.500 13.500v4"/></svg><span>Basket</span><b></b></button><button id="pup" aria-expanded="false" aria-controls="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="4.600" ry="3.900"/><ellipse cx="5.400" cy="11" rx="1.700" ry="2.300"/><ellipse cx="9.600" cy="6.800" rx="1.700" ry="2.400"/><ellipse cx="14.400" cy="6.800" rx="1.700" ry="2.400"/><ellipse cx="18.600" cy="11" rx="1.700" ry="2.300"/></svg><span>Puppy</span></button></div><div id="right"><div><button id="hour">Night</button><button id="sound" aria-pressed="true">Sound on</button></div><div><button id="rain" aria-pressed="false">Rain</button><button id="songs" aria-expanded="false" aria-controls="tunes">Songs</button></div><div><button id="sky" hidden>Top view</button></div></div></div>
+<div class="hud" id="top"><div id="left"><p id="count" aria-live="polite"></p><button id="bag" aria-expanded="false" aria-controls="basket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 10.500h17l-1.700 8.200a2 2 0 0 1-2 1.600H7.200a2 2 0 0 1-2-1.600zM6 10.500C6.500 5.500 9 3.500 12 3.500s5.500 2 6 7M9.500 13.500v4M14.500 13.500v4"/></svg><span>Basket</span><b></b></button><button id="pup" aria-expanded="false" aria-controls="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="4.600" ry="3.900"/><ellipse cx="5.400" cy="11" rx="1.700" ry="2.300"/><ellipse cx="9.600" cy="6.800" rx="1.700" ry="2.400"/><ellipse cx="14.400" cy="6.800" rx="1.700" ry="2.400"/><ellipse cx="18.600" cy="11" rx="1.700" ry="2.300"/></svg><span>Puppy</span></button><div><button id="mate" hidden><i></i><span></span></button><button id="chatb" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v10.500H11l-4.500 4v-4H4zM8 9.500h8M8 12.500h5"/></svg><span>Talk</span></button></div></div><div id="right"><div><button id="hour">Night</button><button id="sound" aria-pressed="true">Sound on</button></div><div><button id="rain" aria-pressed="false">Rain</button><button id="songs" aria-expanded="false" aria-controls="tunes">Songs</button></div><div><button id="sky" hidden>Top view</button></div></div></div>
 <p id="bubble" aria-live="polite"></p>
+<p class="say" id="b-mate" aria-live="polite"></p>
+<p class="say" id="b-me"></p>
+<p id="tag" aria-hidden="true"></p>
 <p id="say" aria-live="polite"></p>
 <p id="letter" aria-live="polite"></p>
 <div class="hud"><div id="near" hidden><button></button><button></button></div><div id="acts"><button id="smell" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="2.2"/><path d="M12 6.8c-3-4.6 3-4.600 0 0M14.100 8.400c5-2.400 3.200 3.400 0 1.200M13.300 10.900c1 5.300-3.600 5.300-2.600 0M9.900 8.400c-5-2.400-3.200 3.400 0 1.200M12 15v7M12 19.500c2.400 0 3.600-1.200 3.900-2.600"/></svg>Smell</button><button id="sing" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2.200V16"/><circle cx="6.600" cy="18" r="2.500"/><circle cx="16.600" cy="16" r="2.500"/></svg>Sing</button><button id="dance" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M5 5.500c1.500 3 4 4 7 4s5.500-1 7-4M12 9.500v5M12 14.500l-4.500 3 2 4M12 14.500l4 2.500-1 5"/></svg>Dance</button><button id="mood" aria-expanded="false" aria-controls="moods"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.800"/><path d="M8.300 14c1 1.700 2.200 2.500 3.700 2.500s2.700-.8 3.700-2.500M9 9.200v.6M15 9.200v.6"/></svg><span>Moods</span></button><button id="spin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="3.700" r="1.900"/><path d="M12 6v4.500M7.500 7.500 12 8.800l4.500-1.300M12 10.500 5 18.500c4 2 10 2 14 0zM2.500 15.500c-1 2.500 1.500 4.600 4 5.400M21.500 15.500c1 2.500-1.500 4.600-4 5.400"/></svg><span>Spin</span></button><button class="car" id="lights" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5.500c5 0 8.500 2.800 8.500 6.500s-3.500 6.500-8.500 6.500c-1.600-4-1.600-9 0-13zM7 7.500 3 6.500M6.500 12h-4M7 16.500l-4 1"/></svg><span>Lights</span></button><button class="car" id="music" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2.200V16"/><circle cx="6.600" cy="18" r="2.500"/><circle cx="16.600" cy="16" r="2.500"/></svg><span>Music</span></button><button class="car" id="seat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12c5-7.300 14-7.300 19 0-5 7.300-14 7.300-19 0z"/><circle cx="12" cy="12" r="2.800"/></svg><span>Inside</span></button><button id="jump"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="up"><path d="M12 15V4M7.500 8.300 12 3.800l4.500 4.500M5 20.500c4-2 10-2 14 0"/></g><g class="bell"><path d="M4 16.500a8 8 0 0 1 16 0zM3 19.500h18M12 8.500V6M9.500 5h5"/></g></svg><span>Jump</span></button></div></div>
@@ -148,29 +156,20 @@ body.above #bubble,body.above #near{visibility:hidden}
   <header><h2>Moods</h2><button class="go">Done</button></header>
   <div class="chips" id="faces"></div>
 </section>
+<section class="sheet" id="chat" role="dialog" aria-label="Talk and play" tabindex="-1" hidden>
+  <header><h2>Talk</h2><button class="go" type="button">Done</button></header>
+  <p id="chatNote" hidden></p>
+  <div id="chatList"></div>
+</section>
 <section class="sheet" id="post" role="dialog" aria-label="A letter for Ammu" tabindex="-1" hidden>
   <header><h2>Ammu-ku oru letter</h2><button class="go" type="button">Close</button></header>
   <div id="paper" aria-live="polite"></div>
   <div class="chips" id="answers"></div>
 </section>
-<form id="lock">
-  <h1>Do you know our number?</h1>
-  <label for="num">Type it to open the field.</label>
-  <input id="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" enterkeyhint="go" aria-describedby="hint">
-  <p id="hint" role="status"></p>
-</form>
-<script>
-/* the number itself is not written here, only its fingerprint. It keeps chance visitors out; it is not a safe */
-(() => { const F = 'b8e8262188856b5e62f2b12f506fee65757b0042925ec257a5bb649d8308f0a2', KEY = 'field-for-gayathri-open', $ = i => document.getElementById(i), L = $('lock'), N = $('num'), open = now => { L.classList.add('gone'); $('gate') && ($('gate').inert = false); if (now) L.hidden = true; else setTimeout(() => { L.hidden = true; }, 900); };
-  const print = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('field-for-gayathri:' + v)))].map(b => b.toString(16).padStart(2, '0')).join('');
-  const kept = () => { try { return localStorage.getItem(KEY) === F; } catch { return false; } };
-  const check = async () => { const v = N.value; if (v.length < 4) return; if (await print(v) === F) { try { localStorage.setItem(KEY, F); } catch {} N.blur(); open(); } else { N.value = ''; $('hint').textContent = 'Not that one. Try again.'; L.classList.remove('no'); void L.offsetWidth; L.classList.add('no'); } };
-  N.addEventListener('input', () => { N.value = N.value.replace(/\D/g, ''); if (N.value) $('hint').textContent = ''; check(); }); L.addEventListener('submit', e => { e.preventDefault(); check(); });
-  document.addEventListener('DOMContentLoaded', () => { if (kept()) open(true); else { $('gate').inert = true; N.focus(); } }); if (kept()) L.hidden = true; })();
-</script>
 <main id="gate">
   <h1>A Field for Gayathri</h1>
   <p>Walk, dance, ride to the mountains with a puppy in your basket. It is all yours.</p>
+  <div id="who" role="radiogroup" aria-label="Who is playing?" hidden><button type="button" role="radio" aria-checked="true" data-who="her">Gayathri</button><button type="button" role="radio" aria-checked="false" data-who="him">Bala</button></div>
   <button id="enter" disabled>Growing the field…</button>
 </main>
 <audio id="song" src="song.mp3" preload="none" loop></audio>

@@ -32,6 +32,7 @@ export function makeSongs({ audio, at, panel, button, opened, playing, note, hol
   const song = { get currentTime() { return cur.currentTime; }, set currentTime(x) { try { cur.currentTime = x; } catch {} }, get paused() { return cur.paused; }, get muted() { return cur.muted; }, set muted(x) { audio.muted = alt.muted = x; }, get volume() { return cur.volume; }, set volume(x) { audio.volume = alt.volume = Math.max(0, Math.min(1, x)); }, play: () => cur.play(), pause: () => cur.pause(), get own() { return cur === alt; }, get info() { return info; },
     /* which beat of the song is sounding now: 0, 1, 2 …, with 0 and every fourth the first of a bar */
     beatAt(x) { const q = cur === audio ? null : info; if (!q) return (x - .555) * 115 / 60; const b = q.beats, n = b?.length; if (!n || n < 8) return (x - q.phase) * q.bpm / 60; let i = Math.max(0, Math.min(n - 2, Math.floor((x - b[0]) * q.bpm / 60))); while (i > 0 && b[i] > x) i--; while (i < n - 2 && b[i + 1] <= x) i++; return i + (x - b[i]) / (b[i + 1] - b[i]) - (q.one || 0); },
+    timeAt(b) { const q = cur === audio ? null : info; if (!q) return b * 60 / 115 + .555; const L = q.beats, n = L?.length, i = Math.round(b + (q.one || 0)); if (!n || n < 8) return b * 60 / q.bpm + q.phase; return i < 0 ? L[0] + i * 60 / q.bpm : i < n ? L[i] : L[n - 1] + (i - n + 1) * 60 / q.bpm; },
     get per() { return cur === audio || !info ? 60 / 115 : 60 / info.bpm; } };
   const loops = () => { audio.loop = alt.loop = !S.next || S.list.length < 2; };
   function choose(id, start = true) {

@@ -27,13 +27,15 @@ export function makeTwirl({ scene, W, U, G, small, calm }) {
   Object.assign(S, {
     begin(t, yaw, per, front) { S.now = t; const turn = Math.atan2(s(front - yaw), c(front - yaw)); const rev = clamp(per * 2, .86, 1.16), T = TURNS * rev * 1.26; S.on = { at: t, yaw, T, rev, turn }; S.len = PREP + T + END; S.last = yaw; return S.len; },
     stop() { S.on = null; },
+    /* only her saree opens; when he plays, it follows what her own phone says */
+    cloth(f, tw, ph) { SPIN.value.set(f < .003 ? 0 : f, tw, ph, f); under.visible = disc.visible = f > .06; disc.scale.setScalar(.20 + .58 * f); },
     /* time runs slower while the camera hangs above her */
     slow() { if (!S.on || calm) return 1; const u = (S.a - PREP) / S.on.T; return lerp(1, .36, smooth(.40, .46, u) * (1 - smooth(.60, .70, u))); },
     /* turns her and gives the cloth its swing; returns her angle, or null */
     step(t, dt) {
       S.now = t; let yaw = null, w = 0; if (S.on && t - S.on.at > S.len) S.on = null; if (S.on) { const a = S.a, u = clamp((a - PREP) / S.on.T, 0, 1), back = .62 * smooth(.35, 1.15, a) * (1 - smooth(PREP - .05, PREP + .5, a)), over = .22 * Math.exp(-Math.max(0, a - PREP - S.on.T) * 2.6) * s(Math.max(0, a - PREP - S.on.T) * 5.5); yaw = S.on.yaw + S.on.turn * smooth(0, 1.1, a) + E(u) * TURNS * TAU - back + over; w = dt > 0 ? (yaw - S.last) / dt : 0; S.last = yaw; }
       S.w = w; const h = Math.min(dt, .033), N = 3; for (let i = 0; i < N; i++) { const z = h / N, to = clamp((Math.abs(w) - .7) / 5.2, 0, 1.08), tt = clamp(-w * .115, -.85, .85); S.vo += ((to - S.open) * (to > S.open ? 17 : 11) - S.vo * 4.4) * z; S.open += S.vo * z; S.vt += ((tt - S.tw) * 30 - S.vt * 3.6) * z; S.tw += S.vt * z; } S.open = clamp(S.open, 0, 1.2); S.ph += dt * (2.2 + Math.abs(w) * .55);
-      const f = S.open; SPIN.value.set(f < .003 ? 0 : f, S.tw, S.ph, f); under.visible = f > .06; disc.visible = f > .06; disc.scale.setScalar(.20 + .58 * f);
+      const f = S.open; if (!S.him) S.cloth(f, S.tw, S.ph);
       const k = S.on ? smooth(PREP - .4, PREP + 1.4, S.a) * (1 - smooth(S.len - 2.4, S.len - .2, S.a)) : 0; S.k += (k - S.k) * (1 - Math.exp(-dt * 3)); uK.value = S.k; uA.value += dt * (1.2 + 3.6 * f); uP.value.copy(G.who.position); petals.visible = gold.visible = S.k > .01; if (S.on) U.uTw.value.set(f * 1.05, 0); else U.uTw.value.x *= Math.exp(-dt * 1.6); return yaw;
     },
     /* the pose. h: hold, aim, turnBy, B of the mover */
