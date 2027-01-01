@@ -29,13 +29,15 @@ export function makeCloth(G) {
   for (const k in CHAINS) { const c = CHAINS[k], P = c.at.map(p => V(...p)), up = restOf(c.from), old = c.old.map(restOf); S[k] = { ...c, n: P.length, base: P.map(p => p.clone().sub(up)), dir: P.slice(1).map((p, i) => p.clone().sub(P[i])), len: P.slice(1).map((p, i) => p.distanceTo(P[i])), p: P.map(() => V()), o: P.map(() => V()), t: P.map(() => V()), own: P.map(p => { let i = 0; while (i < old.length - 1 && p.y < old[i + 1].y) i++; return [c.old[i], p.clone().sub(old[i])]; }), a0: V(), a1: V(), live: false }; S[k].dir.forEach(v => v.normalize()); }
   /* her body, as a few round things the cloth cannot enter: bone, up, back, radius */
   const BODY = [['hips', -.06, 0, .158], ['hips', .05, 0, .150], ['spine', .05, 0, .140], ['chest', .04, 0, .135], ['chest', .14, -.015, .118], ['shinL', 0, 0, .125], ['shinR', 0, 0, .125], ['shinL', -.17, 0, .118], ['shinR', -.17, 0, .118]].map(([n, y, z, r]) => ({ n, l: V(0, y, z), r, w: V() }));
+  /* and her neck: her hair may blow about behind it, but never comes forward through it */
+  const nape = V(), fwd = V(), neckZ = restOf('neck').z, napeAt = CHAINS.py.at.map(p => p[2] - neckZ + .014);
   const hem = { o: V(), v: V(), tw: 0, tv: 0, yaw: null, W: 0 }, curl = { o: V(), v: V() }; let first = true, clock = 0;
   const angle = () => { who.getWorldQuaternion(q0); w3.set(0, 0, 1).applyQuaternion(q0); return Math.atan2(w3.x, w3.z); };
 
   /* hold: 0 free, 1 kept where the pose puts it (on the bench, in the car).  open: how far the twirl has opened her saree */
   return function update(t, dt, { gust, hold = 0, open = 0, ground, sit = 0 }) {
     if (dt <= 0) return; dt = Math.min(dt, .12); clock += dt; who.updateMatrixWorld(true); const yaw = angle();
-    wind.set(0, 0, 0); if (gust) wind.set(gust[1], 0, gust[0]).applyQuaternion(q0).multiplyScalar(1.9); for (const o of BODY) o.w.copy(o.l).applyMatrix4(B[o.n].matrixWorld); const N = Math.max(1, Math.ceil(dt * 90)), h = dt / N;
+    wind.set(0, 0, 0); if (gust) wind.set(gust[1], 0, gust[0]).applyQuaternion(q0).multiplyScalar(1.9); for (const o of BODY) o.w.copy(o.l).applyMatrix4(B[o.n].matrixWorld); B.neck.getWorldPosition(nape); B.neck.getWorldQuaternion(q1); fwd.set(0, 0, 1).applyQuaternion(q1); const N = Math.max(1, Math.ceil(dt * 90)), h = dt / N;
     for (const k in S) { const c = S[k], n = c.n, up = B[c.from]; c.a1.copy(c.base[0]).applyMatrix4(up.matrixWorld);
       for (let i = 1; i < n; i++) c.t[i].copy(c.base[i]).applyMatrix4(up.matrixWorld); if (hold > .01) for (const nm of c.old) B[nm].updateWorldMatrix(false, false);
       if (!c.live || c.a1.distanceTo(c.a0) > .30 + dt * 14) { for (let i = 0; i < n; i++) { c.p[i].copy(i ? c.t[i] : c.a1); c.o[i].copy(c.p[i]); } c.a0.copy(c.a1); c.live = true; }
@@ -50,6 +52,7 @@ export function makeCloth(G) {
           for (let i = 1; i < n; i++) { const p = c.p[i], q = c.p[i - 1], l0 = c.len[i - 1]; d.copy(p).sub(q); const l = d.length() || 1; d.multiplyScalar((l - l0) / l); if (i > 1) { p.addScaledVector(d, -.5); q.addScaledVector(d, .5); } else p.sub(d); }
           for (let i = 2; i < n; i++) { const p = c.p[i], q = c.p[i - 2], l0 = (c.len[i - 1] + c.len[i - 2]) * .90; d.copy(p).sub(q); const l = d.length() || 1; if (l < l0) { d.multiplyScalar((l - l0) / l * .5); p.addScaledVector(d, -.5); if (i > 2) q.addScaledVector(d, .5); } }   // silk folds softly, it does not break
           for (let i = 1; i < n; i++) { const p = c.p[i], o = c.o[i]; for (const m of BODY) { d.copy(p).sub(m.w); const l = d.length(), r = k === 'py' ? m.r - .010 : m.r; if (l < r) { d.multiplyScalar((r - l) / Math.max(l, .001)); p.add(d); o.add(d); a.copy(p).sub(o).multiplyScalar(.08); o.add(a); } }   // it slides along her and does not bounce
+            if (k === 'py') { const g = d.copy(p).sub(nape).dot(fwd) - napeAt[i]; if (g > 0) { p.addScaledVector(fwd, -g); o.addScaledVector(fwd, -g); a.copy(p).sub(o).multiplyScalar(.08); o.add(a); } }
             if (ground && k === 'pl') { const g = ground(p.x, p.z) + .035; if (p.y < g) { p.y = g; o.lerp(p, .3); } } } }
         for (let i = 1; i < n; i++) { const p = c.p[i]; a.copy(p); d.copy(p).sub(c.p[i - 1]); p.copy(c.p[i - 1]).addScaledVector(d, c.len[i - 1] / (d.length() || 1)); c.o[i].add(p).sub(a); } }
       c.a0.copy(c.a1); if (hold > .01) for (let i = 1; i < n; i++) { a.copy(c.own[i][1]).applyMatrix4(B[c.own[i][0]].matrixWorld); const w = hold > .98 ? 1 : 1 - Math.exp(-dt * 14 * hold); c.p[i].lerp(a, w); c.o[i].lerp(a, w); }
