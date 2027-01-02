@@ -33,3 +33,7 @@ A 3D flower field to walk, run, sing and dance in, with snowy mountains, a road,
 - The dance steps are recorded human movement from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu).
 - The puppy's voice is computer made, with the Kokoro voice for English and the Piper "meera" voice for Tamil, then raised to sound small.
 - Font: Baloo Thambi 2 by Ek Type, SIL Open Font License.
+
+`garden.js` is the garden across the road from the house and the paddy field behind it. What grows there is kept in the browser of each phone and compared when both are in the field.
+
+`moments.js` is what the two of them can do together when both are in the field: hi-five, kal kaagidham kathiri, raattinam, poo mazhai, coffee cheers, sharing a then muttai, pinky promise and a photo. One asks, the other one can say yes or "Not now". The words are in `TWO` at its top; both phones must have the same version.

@@ -74,7 +74,7 @@ export function makeDuet(C) {
   function draw() {
     const on = C.mate(), calm = C.him() && t < S.hush; panel.querySelector('h2').textContent = C.him() ? 'Talk to Ammu' : 'Talk to Bala'; $('chatNote').textContent = !on ? (C.him() ? 'Ammu is not here yet. When she opens the field, you can talk and play.' : 'Bala is not here now. When he comes, you can talk and play.') : calm ? 'Ammu asked for a quiet minute.' : ''; $('chatNote').hidden = on && !calm; let n = 0;
     const el = (tag_, p, ...k) => { const e = Object.assign(document.createElement(tag_), p); e.append(...k); return e; }, row = (name, b) => el('div', { className: 'talks' }, el('h3', { textContent: name }), ...b);
-    list.replaceChildren(row('Play', GAMES.map(([x, f]) => el('button', { type: 'button', className: 'wear', textContent: x, disabled: !on || calm, onclick: () => { toggle(false); if (C.mate()) f(); } }))), ...LINES[mine()].map(g => row(g.name, g.list.map(q => { const i = n++; return el('button', { type: 'button', textContent: q.t, disabled: !on || calm, onclick: () => tell(i) }); }))));
+    list.replaceChildren(row('Play', GAMES.map(([x, f]) => el('button', { type: 'button', className: 'wear', textContent: x, disabled: !on || calm, onclick: () => { toggle(false); if (C.mate()) f(); } }))), row('Together', C.two().map(([x, f]) => el('button', { type: 'button', className: 'wear', textContent: x, disabled: !on || calm, onclick: () => { toggle(false); if (C.mate()) f(); } }))), ...LINES[mine()].map(g => row(g.name, g.list.map(q => { const i = n++; return el('button', { type: 'button', textContent: q.t, disabled: !on || calm, onclick: () => tell(i) }); }))));
   }
   function toggle(on) { if (on === S.open || (on && !C.opened(true))) return; S.open = on; panel.hidden = !on; $('chatb').setAttribute('aria-expanded', on); if (on) { draw(); list.scrollTop = 0; panel.focus({ preventScroll: true }); } else { C.opened(false); if (panel.contains(document.activeElement)) $('chatb').focus({ preventScroll: true }); } }
   $('chatb').onclick = () => toggle(!S.open); panel.querySelector('.go').onclick = () => toggle(false);
@@ -85,12 +85,13 @@ export function makeDuet(C) {
     e.style.setProperty('--tip', Math.min(88, Math.max(12, 50 + (x - X) / bw * 100)) + '%'); e.style.transform = `translate(${(X - bw / 2).toFixed(1)}px,${(Y - bh + dy).toFixed(1)}px)`;
   };
   return Object.defineProperties(S, Object.getOwnPropertyDescriptors({
-    toggle, tell, speak, tag: () => GAMES[1][1](), hand: () => GAMES[2][1](),
+    toggle, tell, speak, turn: () => C.face(), tag: () => GAMES[1][1](), hand: () => GAMES[2][1](),
     /* up to two answers, shown where the other buttons are */
     choices() {
       if (S.ask && t > S.ask.till) S.ask = null; const g = S.game; if (g?.n === 'hand' && g.role !== mine()) return [['This one (left)', 1], ['This one (right)', 0]].map(([x, h]) => [x, () => { pick(g, h); C.send({ k: 'hand', a: 1, h }); }]);   // they stand face to face: the hand on the left of the screen is the right hand
       if (!S.ask) return null; const a = S.ask; return ALL[a.role][a.i].r.map((r, j) => [r[0], () => { reply(a.role, a.i, j); C.send({ k: 're', i: a.i, j }); }]);
     },
+    get says() { return t < B.me.till; }, get hears() { return t < B.mate.till; }, get calm() { return t < S.hush; },
     get talking() { return t < B.me.till || t < B.mate.till; },
     get fists() { return S.game?.n === 'hand' && S.game.role === mine(); },
     /* the one who runs is a little slower, so that the game can end */
